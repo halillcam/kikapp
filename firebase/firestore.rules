@@ -1,0 +1,386 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Yardımcı Fonksiyonlar
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function userPath(userId) {
+      return /databases/$(database)/documents/users/$(userId);
+    }
+
+    function hasMyUser() {
+      return isSignedIn() && exists(userPath(uid()));
+    }
+
+    function myUserData() {
+      return get(userPath(uid())).data;
+    }
+
+    function myRole() {
+      return hasMyUser() ? myUserData().get('role', null) : null;
+    }
+
+    function isJobSeeker() {
+      return myRole() == 'jobSeeker';
+    }
+
+    function isEmployer() {
+      return myRole() == 'employer';
+    }
+
+    function isCampaignPartner() {
+      return myRole() == 'campaignPartner';
+    }
+
+    // Kampanyacı rolü ilan, başvuru, CV ve iş arayan verilerinden izoledir.
+    function isStandardUser() {
+      return isJobSeeker() || isEmployer();
+    }
+
+    function isSubscribedEmployer() {
+      return isEmployer() && myUserData().get('isSubscribed', false) == true;
+    }
+
+    // Not: list sorgularının Firestore kural doğrulayıcısından geçmesi için
+    // doğrudan alan erişimi kullanılır.
+    function hasListingConsent(userData) {
+      return userData.role == 'jobSeeker'
+        && userData.consentListing.accepted == true;
+    }
+
+    // İlan tags doğrulaması: uzunluk 2 ve [profession, subProfession] sırası.
+    function isValidJobTags(data) {
+      return 'profession' in data
+        && data.profession is string
+        && data.profession.size() > 0
+        && 'subProfession' in data
+        && data.subProfession is string
+        && data.subProfession.size() > 0
+        && 'tags' in data
+        && data.tags is list
+        && data.tags.size() == 2
+        && data.tags[0] == data.profession
+        && data.tags[1] == data.subProfession;
+    }
+
+    // İlan düzenlemede kategori, tip ve tags alanları kilitlidir.
+    function jobCategoryFieldsUnchanged() {
+      return request.resource.data.profession == resource.data.profession
+        && request.resource.data.subProfession == resource.data.subProfession
+        && request.resource.data.tags == resource.data.tags
+        && (!('jobType' in resource.data)
+          || request.resource.data.jobType == resource.data.jobType);
+    }
+
+    // Kullanıcı profilinde meslek (max 2) ve interestKeys (max 30) sınırları.
+    function validUserPreferenceBounds(data) {
+      return (!('professions' in data)
+          || (data.professions is list && data.professions.size() <= 2))
+        && (!('interestKeys' in data)
+          || (data.interestKeys is list && data.interestKeys.size() <= 30));
+    }
+
+    // Sunucu saatine (UTC) göre yyyyMM ay anahtarı üretir.
+    function currentUtcMonthKey() {
+      let y = string(request.time.year());
+      let m = request.time.month();
+      let mm = m < 10 ? '0' + string(m) : string(m);
+      return y + mm;
+    }
+
+    // Kampanya oluşturma ile aynı batch'te campaignQuota/{uid}_{yyyyMM} +1 kontrolü.
+    function validCampaignQuotaIncrement() {
+      let quotaPath = /databases/$(database)/documents/campaignQuota/$(uid() + '_' + currentUtcMonthKey());
+      return existsAfter(quotaPath)
+        && getAfter(quotaPath).data.count is int
+        && getAfter(quotaPath).data.count <= 3
+        && (
+          (!exists(quotaPath) && getAfter(quotaPath).data.count == 1)
+          || (exists(quotaPath)
+            && get(quotaPath).data.count is int
+            && get(quotaPath).data.count < 3
+            && getAfter(quotaPath).data.count == get(quotaPath).data.count + 1)
+        );
+    }
+
+    // =========================================================================
+    // 1. config/professions — Sadece giriş yapmış kullanıcılar okuyabilir.
+    // =========================================================================
+
+    match /config/professions {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // 2. users/{userId}
+    // =========================================================================
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (
+        uid() == userId
+        || (isSubscribedEmployer() && hasListingConsent(resource.data))
+      );
+
+      // Kayıtta rol sadece jobSeeker veya employer olabilir; campaignPartner yasak.
+      allow create: if isSignedIn()
+        && uid() == userId
+        && request.resource.data.role in ['jobSeeker', 'employer']
+        && (!('isSubscribed' in request.resource.data)
+          || request.resource.data.isSubscribed == false)
+        && validUserPreferenceBounds(request.resource.data);
+
+      allow update: if isSignedIn()
+        && uid() == userId
+        // Kullanıcı kendi rolünü asla değiştiremez.
+        && request.resource.data.role == resource.data.role
+        && validUserPreferenceBounds(request.resource.data)
+        // TODO(v2-payment): sunucu tarafı doğrulamaya geçince kapat
+        // v1'de mock ödeme için sadece iş veren kendi abonelik alanlarını güncelleyebilir.
+        && (
+          resource.data.role == 'employer'
+          || !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['isSubscribed', 'subscriptionPlan', 'subscriptionEnd'])
+        );
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 3. cvs/{userId}
+    // =========================================================================
+
+    match /cvs/{userId} {
+      allow read: if isStandardUser() && (
+        uid() == userId
+        || (isSubscribedEmployer()
+          && exists(userPath(userId))
+          && hasListingConsent(get(userPath(userId)).data))
+      );
+
+      allow create, update: if isJobSeeker()
+        && uid() == userId
+        && (!('son3Is' in request.resource.data)
+          || (request.resource.data.son3Is is list
+            && request.resource.data.son3Is.size() <= 3));
+
+      allow delete: if isJobSeeker() && uid() == userId;
+    }
+
+    // =========================================================================
+    // 4. jobs/{jobId} — Normal ilanlar (partTime | fullTime)
+    // =========================================================================
+
+    match /jobs/{jobId} {
+      allow read: if isStandardUser();
+
+      allow create: if isSubscribedEmployer()
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.jobType in ['partTime', 'fullTime']
+        && request.resource.data.status == 'open'
+        && isValidJobTags(request.resource.data);
+
+      allow update: if isEmployer()
+        && resource.data.ownerUid == uid()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && jobCategoryFieldsUnchanged()
+        && request.resource.data.status in ['open', 'closed']
+        && (request.resource.data.status == 'closed' || isSubscribedEmployer());
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 5. dailyJobs/{jobId} — Günlük işler
+    // =========================================================================
+
+    match /dailyJobs/{jobId} {
+      allow read: if isStandardUser();
+
+      allow create: if isSubscribedEmployer()
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.status == 'open'
+        && 'dailyBudget' in request.resource.data
+        && request.resource.data.dailyBudget != null
+        && isValidJobTags(request.resource.data)
+        && (!('requirements' in request.resource.data)
+          || request.resource.data.requirements is list);
+
+      allow update: if isEmployer()
+        && resource.data.ownerUid == uid()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && jobCategoryFieldsUnchanged()
+        && request.resource.data.status in ['open', 'closed']
+        && (request.resource.data.status == 'closed' || isSubscribedEmployer());
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 6. applications/{appId} — Doküman ID formatı: {jobId}_{applicantUid}
+    // =========================================================================
+
+    match /applications/{appId} {
+      allow get: if isStandardUser() && (
+        (resource == null && appId.matches('^.+_' + uid() + '$'))
+        || (resource != null && (
+          resource.data.applicantUid == uid()
+          || resource.data.employerUid == uid()
+        ))
+      );
+
+      allow list: if isStandardUser() && (
+        resource.data.applicantUid == uid()
+        || resource.data.employerUid == uid()
+      );
+
+      allow create: if isJobSeeker()
+        && request.resource.data.applicantUid == uid()
+        && request.resource.data.jobId is string
+        && request.resource.data.jobId.size() > 0
+        && appId == request.resource.data.jobId + '_' + uid()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.shareConsentAt is timestamp
+        && (
+          (request.resource.data.jobType == 'normal'
+            && exists(/databases/$(database)/documents/cvs/$(uid()))
+            && request.resource.data.cvSnapshot is map
+            && exists(/databases/$(database)/documents/jobs/$(request.resource.data.jobId))
+            && get(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.status == 'open'
+            && get(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.ownerUid == request.resource.data.employerUid)
+          || (request.resource.data.jobType == 'daily'
+            && exists(/databases/$(database)/documents/dailyJobs/$(request.resource.data.jobId))
+            && get(/databases/$(database)/documents/dailyJobs/$(request.resource.data.jobId)).data.status == 'open'
+            && get(/databases/$(database)/documents/dailyJobs/$(request.resource.data.jobId)).data.ownerUid == request.resource.data.employerUid
+            && request.resource.data.applicantSnapshot is map
+            && request.resource.data.applicantSnapshot.fullName is string
+            && request.resource.data.applicantSnapshot.fullName.size() > 0
+            && request.resource.data.applicantSnapshot.phone is string
+            && request.resource.data.applicantSnapshot.phone.size() > 0)
+        );
+
+      // Sadece ilgili ilanın iş vereni onay/red ve geri bildirim yazabilir.
+      allow update: if isEmployer()
+        && resource.data.employerUid == uid()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'employerMessage', 'respondedAt'])
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.employerMessage is string
+        && request.resource.data.employerMessage.size() > 0;
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 7. notifications/{notifId}
+    // =========================================================================
+
+    match /notifications/{notifId} {
+      allow read: if isStandardUser() && resource.data.toUid == uid();
+
+      allow create: if isStandardUser()
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid.size() > 0
+        && request.resource.data.toUid != uid()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.read == false
+        && request.resource.data.createdAt is timestamp;
+
+      allow update: if isStandardUser()
+        && resource.data.toUid == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 8. reports/{reportId} — {jobId}_{reporterUid}, sadece create
+    // =========================================================================
+
+    match /reports/{reportId} {
+      allow read: if false;
+
+      allow create: if isStandardUser()
+        && request.resource.data.reporterUid == uid()
+        && request.resource.data.jobId is string
+        && request.resource.data.jobId.size() > 0
+        && reportId == request.resource.data.jobId + '_' + uid()
+        && request.resource.data.jobType in ['normal', 'daily']
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && (!('note' in request.resource.data)
+          || request.resource.data.note == null
+          || (request.resource.data.note is string
+            && request.resource.data.note.size() <= 300))
+        && request.resource.data.createdAt is timestamp;
+
+      allow update, delete: if false;
+    }
+
+    // =========================================================================
+    // 9. campaigns/{campaignId} & campaignQuota/{quotaId}
+    // =========================================================================
+
+    match /campaigns/{campaignId} {
+      allow read: if isSignedIn();
+
+      allow create: if isCampaignPartner()
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.companyName is string
+        && request.resource.data.companyName.size() > 0
+        && request.resource.data.product is string
+        && request.resource.data.product.size() > 0
+        && request.resource.data.discountPercent is int
+        && request.resource.data.discountPercent >= 1
+        && request.resource.data.discountPercent <= 100
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.endDate is timestamp
+        && request.resource.data.endDate > request.time
+        && request.resource.data.endDate <= request.time + duration.value(30, 'd')
+        && validCampaignQuotaIncrement();
+
+      allow update: if false;
+
+      // Kampanyacı sadece kendi kampanyasını silebilir; silme kotayı azaltmaz.
+      allow delete: if isCampaignPartner() && resource.data.ownerUid == uid();
+    }
+
+    match /campaignQuota/{quotaId} {
+      allow read: if isCampaignPartner()
+        && quotaId.matches('^' + uid() + '_[0-9]{6}$');
+
+      allow create: if isCampaignPartner()
+        && quotaId == uid() + '_' + currentUtcMonthKey()
+        && request.resource.data.count == 1;
+
+      allow update: if isCampaignPartner()
+        && quotaId == uid() + '_' + currentUtcMonthKey()
+        && resource.data.count is int
+        && resource.data.count >= 0
+        && resource.data.count < 3
+        && request.resource.data.count is int
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.count <= 3;
+
+      allow delete: if false;
+    }
+
+    // Varsayılan reddetme
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

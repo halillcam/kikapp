@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "yazilim_gelistirici",
+      "name": "Yazılım Geliştirici",
+      "subs": [
+        { "id": "yazilim_gelistirici.mobil", "name": "Mobil Uygulama Geliştirici" },
+        { "id": "yazilim_gelistirici.web", "name": "Web Geliştirici" },
+        { "id": "yazilim_gelistirici.backend", "name": "Backend Geliştirici" },
+        { "id": "yazilim_gelistirici.ui_ux", "name": "UI / UX Tasarımcı" },
+        { "id": "yazilim_gelistirici.diger", "name": "Diğer" }
+      ]
+    },
+    {
+      "id": "su_tesisatcisi",
+      "name": "Su Tesisatçısı",
+      "subs": [
+        { "id": "su_tesisatcisi.sihhi_tesisat", "name": "Sıhhi Tesisat" },
+        { "id": "su_tesisatcisi.dogalgaz_kombi", "name": "Doğalgaz ve Kombi" },
+        { "id": "su_tesisatcisi.kacak_tespit", "name": "Su Kaçağı Tespiti" },
+        { "id": "su_tesisatcisi.diger", "name": "Diğer" }
+      ]
+    },
+    {
+      "id": "boyaci",
+      "name": "Boyacı ve Badana",
+      "subs": [
+        { "id": "boyaci.ic_cephe", "name": "İç Cephe Boya" },
+        { "id": "boyaci.dis_cephe", "name": "Dış Cephe Boya" },
+        { "id": "boyaci.alci_siva", "name": "Alçı ve Sıva" },
+        { "id": "boyaci.duvar_kagidi", "name": "Duvar Kağıdı" },
+        { "id": "boyaci.diger", "name": "Diğer" }
+      ]
+    },
+    {
+      "id": "elektrikci",
+      "name": "Elektrikçi",
+      "subs": [
+        { "id": "elektrikci.ev_tesisat", "name": "Ev ve Bina Tesisatı" },
+        { "id": "elektrikci.ariza_bakim", "name": "Arıza ve Bakım" },
+        { "id": "elektrikci.aydinlatma", "name": "Aydınlatma ve Pano" },
+        { "id": "elektrikci.guvenlik_kamera", "name": "Güvenlik ve Kamera Sistemleri" },
+        { "id": "elektrikci.diger", "name": "Diğer" }
+      ]
+    },
+    {
+      "id": "kurye_lojistik",
+      "name": "Kurye ve Lojistik",
+      "subs": [
+        { "id": "kurye_lojistik.moto_kurye", "name": "Moto Kurye" },
+        { "id": "kurye_lojistik.aracli_kurye", "name": "Araçlı Kurye" },
+        { "id": "kurye_lojistik.depo_gorevlisi", "name": "Depo Görevlisi" },
+        { "id": "kurye_lojistik.sofor", "name": "Şoför / Dağıtım" },
+        { "id": "kurye_lojistik.diger", "name": "Diğer" }
+      ]
+    },
+    {
+      "id": "yeme_icme_servis",
+      "name": "Yeme İçme ve Servis",
+      "subs": [
+        { "id": "yeme_icme_servis.garson", "name": "Garson / Komi" },
+        { "id": "yeme_icme_servis.barista", "name": "Barista" },
+        { "id": "yeme_icme_servis.asci", "name": "Aşçı / Mutfak Yardımcısı" },
+        { "id": "yeme_icme_servis.bulasikci", "name": "Bulaşıkçı" },
+        { "id": "yeme_icme_servis.diger", "name": "Diğer" }
+      ]
+    },
+    {
+      "id": "satis_perakende",
+      "name": "Satış ve Perakende",
+      "subs": [
+        { "id": "satis_perakende.magaza_satis", "name": "Mağaza Satış Danışmanı" },
+        { "id": "satis_perakende.kasiyer", "name": "Kasiyer" },
+        { "id": "satis_perakende.saha_satis", "name": "Saha Satış Temsilcisi" },
+        { "id": "satis_perakende.reyon_gorevlisi", "name": "Reyon Görevlisi" },
+        { "id": "satis_perakende.diger", "name": "Diğer" }
+      ]
+    },
+    {
+      "id": "temizlik_bakim",
+      "name": "Temizlik ve Bakım",
+      "subs": [
+        { "id": "temizlik_bakim.ev_temizligi", "name": "Ev Temizliği" },
+        { "id": "temizlik_bakim.ofis_temizligi", "name": "Ofis ve İş Yeri Temizliği" },
+        { "id": "temizlik_bakim.insaat_sonrasi", "name": "İnşaat Sonrası Temizlik" },
+        { "id": "temizlik_bakim.bahce_bakim", "name": "Bahçe ve Çevre Bakımı" },
+        { "id": "temizlik_bakim.diger", "name": "Diğer" }
+      ]
+    },
+    {
+      "id": "insaat_tadilat",
+      "name": "İnşaat ve Tadilat",
+      "subs": [
+        { "id": "insaat_tadilat.seramik_fayans", "name": "Seramik ve Fayans Ustası" },
+        { "id": "insaat_tadilat.marangoz_mobilya", "name": "Marangoz ve Mobilya Montaj" },
+        { "id": "insaat_tadilat.alcipan_tavan", "name": "Alçıpan ve Asma Tavan" },
+        { "id": "insaat_tadilat.kaynak_demir", "name": "Kaynak ve Demir Doğrama" },
+        { "id": "insaat_tadilat.diger", "name": "Diğer" }
+      ]
+    },
+    {
+      "id": "ofis_idari",
+      "name": "Ofis ve İdari İşler",
+      "subs": [
+        { "id": "ofis_idari.on_muhasebe", "name": "Ön Muhasebe" },
+        { "id": "ofis_idari.sekreter_resepsiyon", "name": "Sekreter ve Resepsiyon" },
+        { "id": "ofis_idari.musteri_hizmetleri", "name": "Müşteri Hizmetleri / Çağrı Merkezi" },
+        { "id": "ofis_idari.veri_girisi", "name": "Veri Girişi ve Operasyon" },
+        { "id": "ofis_idari.diger", "name": "Diğer" }
+      ]
+    }
+  ]
+}

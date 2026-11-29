@@ -1,0 +1,41 @@
+# Environment & secrets (ASLA GitHub'a gönderme)
+.env
+.env.*
+!.env.example
+
+# Firebase & Android/iOS signing secrets
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+macos/Runner/GoogleService-Info.plist
+lib/firebase_options.dart
+lib/core/config/firebase_options.dart
+*firebase-adminsdk*.json
+serviceAccount*.json
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/
+
+# Android keystore / signing
+android/key.properties
+*.jks
+*.keystore
+
+# Flutter / Dart / Pub
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
