@@ -113,7 +113,7 @@ lib/
 - `cv`: Son 3 iş modeli, oluşturma/güncelleme, CV varlık kontrolü.
 - Bitiş kriteri: Tüm model/repository/cubit sınıfları ve unit testler tamam, `flutter analyze` ve `flutter test` sıfır hata.
 
-### [ ] Faz 3 — İlan, Günlük İş, Başvuru, Bildirim, Kampanya & Şikayet (Data + Cubit)
+### [x] Faz 3 — İlan, Günlük İş, Başvuru, Bildirim, Kampanya & Şikayet (Data + Cubit)
 - `jobs` & `daily_jobs`: CRUD, düzenlemede kategori/tip kilidi, kapat/yeniden aç, `tags` (`arrayContainsAny`) + sayfalama (`limit(15)` + `startAfter`), türe göre listeleme.
 - `applications`: Normal başvuru (CV kontrol + paylaşım onayı), günlük iş başvurusu (gereksinim kontrolü + `applicantSnapshot` + eksik ad/telefon kaydetme), `{jobId}_{applicantUid}`, başvuran listesi, onay/red + geri bildirim + bildirim batch'i.
 - `employers`: Abone iş veren için açık rızalı iş arayanlar (sayfalamalı) + CV okuma.

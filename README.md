@@ -21,21 +21,6 @@
 - Merkezi tasarım sabitleri: `lib/core/constants/{colors,paddings,fonts,styles,strings}.dart`
 - Spark (ücretsiz) kota optimizasyonu: `get()` + pull-to-refresh, `limit(15)` sayfalama, `count()` aggregation, `WriteBatch` atomik yazımlar, `config/professions` önbellekleme.
 
-## Kurulum (Yerel Geliştirme)
-```bash
-cp .env.example .env
-flutter pub get
-flutter analyze
-flutter test
-```
-
-Local Emulator + meslek seed:
-```bash
-firebase emulators:start
-FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_PROJECT_ID=demo-kikapp \
-  node firebase/seed/seed_professions.mjs
-```
-
 > Gizli dosyalar (`.env`, `google-services.json`, `GoogleService-Info.plist`, `firebase_options.dart`, keystore dosyaları) `.gitignore` ile korunur; repoya eklenmez.
 
 ## Yol Haritası
