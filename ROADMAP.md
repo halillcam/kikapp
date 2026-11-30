@@ -105,12 +105,13 @@ lib/
 - `firebase/firestore.rules`, `firebase/firestore.indexes.json` (`tags + status + createdAt` vb.), `firebase/seed/professions.json` + seed script.
 - Bitiş kriteri: `flutter analyze` sıfır hata, emülatör ayağa kalkar, kurallar derlenir.
 
-### [ ] Faz 2 — Auth, Meslek, Profil & CV (Data + Cubit)
+### [x] Faz 2 — Auth, Meslek, Profil & CV (Data + Cubit)
+- **Not:** Canlı cloud Firebase projesi şimdilik açılmaz; Faz 1'deki yerel/emulator yapısı korunur (müşteri onay verince doğrudan müşteri hesabıyla açılacak).
 - `auth`: Kayıt (iş arayan + açık rıza / iş veren), giriş, Google/Apple Sign-In, şifremi unuttum, mail doğrulama (60 sn cooldown, kampanyacı muaf), kalıcı oturum, rol yönlendirme state'i.
 - `professions`: `config/professions` okuma, fallback + version cache, max 2 meslek + alt kategori + `interestKeys` üretimi.
 - `profile` & `settings`: Bilgi güncelleme, `verifyBeforeUpdateEmail`, `users`+`cvs` telefon/ad batch senkronu, `consentListing` toggle + timestamp, iş veren hesap + mock abonelik state.
 - `cv`: Son 3 iş modeli, oluşturma/güncelleme, CV varlık kontrolü.
-- Bitiş kriteri: Tüm model, repository ve cubit sınıfları tamam, `flutter analyze` sıfır hata.
+- Bitiş kriteri: Tüm model/repository/cubit sınıfları ve unit testler tamam, `flutter analyze` ve `flutter test` sıfır hata.
 
 ### [ ] Faz 3 — İlan, Günlük İş, Başvuru, Bildirim, Kampanya & Şikayet (Data + Cubit)
 - `jobs` & `daily_jobs`: CRUD, düzenlemede kategori/tip kilidi, kapat/yeniden aç, `tags` (`arrayContainsAny`) + sayfalama (`limit(15)` + `startAfter`), türe göre listeleme.
@@ -142,7 +143,8 @@ lib/
 - Android demo APK build + müşteri Firebase hesabına geçiş kontrol listesi.
 - Bitiş kriteri: Tüm testler yeşil, APK alınmış, MVP demoya hazır.
 
-## 6. Faz Sohbeti Protokolü
-- Her faz için ana sohbet (beyin) onay ile yeni sohbet açar.
-- Faz sohbeti bu `ROADMAP.md` ve teknik dokümana uyar, sadece kendi fazını yapar.
+## 6. Faz Sohbeti & Git Protokolü
+- Her faz için ana sohbet (beyin) onay ile yeni sohbet açar ve ilgili `docs/phases/faz<N>.md` dosyasını doğrudan gönderir (`faz3.md`–`faz6.md`).
+- Faz sohbeti kendi `docs/phases/faz<N>.md`, bu `ROADMAP.md` ve teknik dokümana uyar, sadece kendi fazını yapar.
 - Faz sohbeti bitince git commit/push YAPMAZ; ana sohbet kontrol edip commit + push atar ve bu dosyada ilgili fazı `[x]` işaretler.
+- Commit kuralı: Başlıkta faz numarası ve Türkçe özet yer alır (`feat(fazN): kısa özet`), description gövdesinde yapılanlar Türkçe madde madde yazılır.
