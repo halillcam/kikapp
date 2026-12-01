@@ -129,7 +129,7 @@ lib/
 - Ekranlar: 1-4 (Auth), 5 (Meslek/alt kategori), 6 & 16 (CV gir/güncelle + tik animasyonu), 7-9 (İş ilanları/detay/başvuru), 10-11 (Başvurularım), 12-14 (Günlük işler — İlanlar üst sekmesi), 15 & 17 (Profil + bilgi güncelle), 24 (Bildirimler), 25 (Ayarlar), 28 (Şikayet bottom sheet), 30 (Boş durumlar), 31 (Kampanyalar).
 - Bitiş kriteri: Tüm iş arayan ve ortak ekranlar Stitch tasarımlarıyla uyumlu, Cubit'lere bağlı, `flutter analyze` temiz.
 
-### [ ] Faz 5 — İş Veren & Kampanyacı UI + Entegrasyon (Stitch MCP)
+### [x] Faz 5 — İş Veren & Kampanyacı UI + Entegrasyon (Stitch MCP)
 - **Not:** Tasarımlar Stitch'te hazır; Stitch MCP ile birebir koda geçirilir.
 - Ekranlar (İş veren): 18-19 (Abonelik popup + mock ödeme), 20 & 27 (Normal/günlük dinamik ilan formu + düzenleme/kapatma), 21 & 29 (Kayıtlı iş arayanlar + abonesiz kilitli görünüm), 22 (Başvuranlar + zorunlu onay/red geri bildirim), 23 (Sekmeli İlanlarım: Günlük / Part time / Full time), 26 (İş veren Hesap).
 - Ekranlar (Kampanyacı): 32 (Kampanyalarım — alt menüsüz), 33 (Önizlemeli Kampanya Oluştur), 34 (Silme dialog'u).

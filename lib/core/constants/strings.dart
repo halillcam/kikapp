@@ -495,11 +495,136 @@ abstract final class AppStrings {
       'Bu ilanda bir sorun olduğunu düşünüyorsan bize bildir.';
   static const String reportSelectReasonHint = 'Bir şikayet sebebi seçin.';
 
-  // Faz 5 Placeholder ekranları (İş Veren & Kampanyacı)
+  // Faz 5 Placeholder ekranları (geriye dönük uyumluluk için tutulur)
   static const String employerPlaceholderTitle = 'İş Veren Paneli';
   static const String employerPlaceholderSubtitle =
       'İş veren ekranları (İlanlarım, İş Arayanlar, Abonelik ve Hesap) Faz 5 aşamasında eklenecek.';
   static const String campaignPartnerPlaceholderTitle = 'Kampanyalarım';
   static const String campaignPartnerPlaceholderSubtitle =
       'Kampanyacı ekranları (Kampanya Oluşturma ve Kota Takibi) Faz 5 aşamasında eklenecek.';
+
+  // Faz 5 — İş Veren Abonelik & Ödeme (Ekran 18-19, 29)
+  static const String selectPlanHeading = 'Paketini Seç';
+  static const String selectPlanButton = 'Paketi Seç';
+  static const String popularBadge = 'En Popüler';
+  static const String selectedPlanLabel = 'Seçilen Paket';
+  static const String totalLabel = 'Toplam';
+  static const String subscriptionActiveTitle = 'Aboneliğin aktif';
+  static const String subscriptionActiveSubtitle =
+      'Artık ilan verebilir ve kayıtlı iş arayanları görüntüleyebilirsin.';
+  static const String subscriptionPlanLabel = 'Plan';
+  static const String subscriptionActiveBadge = 'Aktif';
+  static const String subscriptionRenewalPrefix = 'Yenilenme tarihi:';
+  static String subscriptionDurationDays(int days) => '$days gün';
+  static String subscriptionMonthlyLimitLabel(int limit) =>
+      'Aylık $limit ilan hakkı';
+  static const String subscriptionMonthlyUsageLabel = 'Bu ay kullanılan ilan';
+  static String subscriptionMonthlyUsageCount(int used, int limit) =>
+      '$used / $limit';
+  static const String subscriptionRequiredForReopen =
+      'Kapalı ilanı yeniden yayınlamak için aktif bir aboneliğin olmalıdır.';
+
+  // Faz 5 — İş Veren İlanlarım & İlan Formu (Ekran 20, 23, 27)
+  static const String postJobButton = 'İlan Ver';
+  static const String publishJobButton = 'İlanı Yayınla';
+  static const String jobTitleLabel = 'İlan Başlığı';
+  static const String jobTitleHint = 'Örn: Mobil Uygulama Geliştirici';
+  static const String jobShortDescLabel = 'Kısa Açıklama';
+  static const String jobShortDescHint = 'Kart üzerinde görünecek kısa özet';
+  static const String jobDetailLabel = 'İlan Detayı';
+  static const String jobDetailHint =
+      'İş tanımı, aranan nitelikler ve diğer gereksinimleri yaz.';
+  static const String jobTypeLabel = 'İlan Tipi';
+  static const String dailyJobLabel = 'Günlük İş';
+  static const String professionLabel = 'Meslek';
+  static const String subProfessionLabel = 'Alt Kategori';
+  static const String selectProfessionHint = 'Meslek seçin';
+  static const String selectSubProfessionHint = 'Alt kategori seçin';
+  static const String subCategoryByProfessionHelper =
+      'Seçtiğin mesleğe göre alt kategoriler listelenir.';
+  static const String salaryRangeLabel = 'Maaş Aralığı';
+  static const String salaryMinLabel = 'En Az';
+  static const String salaryMinHint = 'Örn: ₺40.000';
+  static const String salaryMaxLabel = 'En Çok';
+  static const String salaryMaxHint = 'Örn: ₺55.000';
+  static const String locationHint = 'Örn: Kadıköy, İstanbul';
+  static const String timeRangeStartLabel = 'Başlangıç';
+  static const String timeRangeStartHint = 'Örn: 09:00';
+  static const String timeRangeEndLabel = 'Bitiş';
+  static const String timeRangeEndHint = 'Örn: 18:00';
+  static const String dailyBudgetRequiredLabel = 'Günlük Ücret (Zorunlu)';
+  static const String dailyBudgetHint = 'Örn: 1800';
+  static const String requirementsHelper =
+      'İş arayanlar başvurmadan önce bu gereksinimleri sağladıklarını onaylayacak.';
+  static const String requirementItemHint =
+      'Örn: Ehliyet, kask, kendi ekipmanı';
+  static const String addRequirementButton = 'Gereksinim Ekle';
+  static const String removeRequirementTooltip = 'Gereksinimi Kaldır';
+  static const String jobCreatedSuccess = 'İlan yayınlandı.';
+  static const String jobUpdatedSuccess = 'İlan güncellendi.';
+  static const String jobClosedSuccess = 'İlan kapatıldı.';
+  static const String jobReopenedSuccess = 'İlan yeniden yayınlandı.';
+  static const String reopenJobConfirmTitle =
+      'İlanı yeniden yayınlamak istiyor musun?';
+  static const String reopenJobConfirmBody =
+      'İlan tekrar iş arayanların listesinde görünür hale gelir.';
+  static String applicantCountText(int count) => '$count başvuru';
+
+  // Faz 5 — İlana Başvuranlar & İnceleme (Ekran 22)
+  static const String applicantsShortTitle = 'Başvuranlar';
+  static const String applicantReviewTitle = 'Aday İnceleme';
+  static const String applicantListSection = 'ADAY LİSTESİ';
+  static String pendingApplicantsBanner(int count) =>
+      '$count başvuru yanıtını bekliyor.';
+  static const String pendingApplicantsExitTitle =
+      'Yanıtlanmamış Başvurular Var';
+  static const String pendingApplicantsExitBody =
+      'Tüm bekleyen başvurulara onay veya red yanıtı vermeden bu ekrandan çıkamazsın.';
+  static const String backToApplicantsButton = 'Başvurulara Dön';
+  static const String approveApplicationTitle = 'Başvuruyu Onayla';
+  static const String rejectApplicationTitle = 'Başvuruyu Reddet';
+  static const String applicationResponseHelper =
+      'Başvurana iletilecek mesajı yaz. Bu mesaj başvurunun detayında görünecek.';
+  static const String approveAndSendButton = 'Onayla ve Gönder';
+  static const String rejectAndSendButton = 'Reddet ve Gönder';
+  static const String approveButtonLabel = 'Onayla';
+  static const String rejectButtonLabel = 'Reddet';
+  static const String applicationApprovedSuccess =
+      'Başvuru onaylandı ve adaya bildirim gönderildi.';
+  static const String applicationRejectedSuccess =
+      'Başvuru reddedildi ve adaya bildirim gönderildi.';
+  static const String applicantRecentJobsSection = 'SON İŞLERİ';
+  static const String applicantProfessionsSection = 'MESLEKLER';
+  static const String applicantNoExperienceHint =
+      'Aday iş deneyimi bilgisi eklememiş.';
+  static const String applicantSnapshotMissingHint =
+      'Aday detay bilgisi bulunamadı.';
+  static String experienceRecordCount(int count) => '$count Kayıt';
+
+  // Faz 5 — Kayıtlı İş Arayanlar & Hesap (Ekran 21, 26, 29)
+  static const String registeredJobSeekersTitle = 'Kayıtlı İş Arayanlar';
+  static const String registeredJobSeekersSubtitle =
+      'Bilgilerinin görüntülenmesine izin veren iş arayanlar.';
+  static const String searchJobSeekersHint = 'Ad veya meslek ara...';
+  static const String allProfessionsFilter = 'Tümü';
+  static const String candidateDetailTitle = 'Aday Detayı';
+  static const String candidateNoCvNote =
+      'Bu aday henüz detaylı CV oluşturmamış. Yukarıdaki profil ve iletişim bilgilerini inceleyebilirsin.';
+  static const String lockedJobSeekersBadgeTitle = 'Bu bölüm abonelere özel';
+  static const String authorizedPersonLabel = 'Yetkili';
+
+  // Faz 5 — Kampanyacı (Ekran 32-34)
+  static const String activeCampaignsSection = 'Aktif Kampanyalar';
+  static String activeCampaignsCount(int count) => '$count Aktif';
+  static String quotaRatio(int count, int max) => '$count / $max';
+  static const String companyNameLabel = 'Firma Adı';
+  static const String campaignDiscountHint = '1 - 100';
+  static const String campaignEndDatePickerHint = 'Tarih seçin';
+  static const String campaignEndDateHelper = 'En fazla 30 gün seçebilirsin.';
+  static const String campaignCreatedSuccess = 'Kampanya yayınlandı.';
+  static const String campaignDeletedSuccess = 'Kampanya silindi.';
+  static const String campaignPartnerPublishNote =
+      'Kampanyalar yayınlandığı andan itibaren tüm KİK kullanıcıları tarafından incelenebilir.';
+  static const String campaignQuotaResetNote =
+      'Aylık hakkın takvim ayı başında yenilenir.';
 }

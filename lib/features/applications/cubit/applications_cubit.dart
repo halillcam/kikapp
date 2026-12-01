@@ -542,6 +542,9 @@ class ApplicationsCubit extends Cubit<ApplicationsState> {
     );
   }
 
+  /// Oturum değiştiğinde başvuru önbelleğini sıfırlar.
+  void reset() => emit(const ApplicationsState());
+
   List<JobApplication> _prependUnique(
     List<JobApplication> list,
     JobApplication item,

@@ -23,6 +23,9 @@ import 'features/cv/data/repositories/firestore_cv_repository.dart';
 import 'features/daily_jobs/cubit/daily_jobs_cubit.dart';
 import 'features/daily_jobs/data/repositories/daily_jobs_repository.dart';
 import 'features/daily_jobs/data/repositories/firestore_daily_jobs_repository.dart';
+import 'features/employers/cubit/employers_cubit.dart';
+import 'features/employers/data/repositories/employers_repository.dart';
+import 'features/employers/data/repositories/firestore_employers_repository.dart';
 import 'features/jobs/cubit/jobs_cubit.dart';
 import 'features/jobs/data/repositories/firestore_jobs_repository.dart';
 import 'features/jobs/data/repositories/jobs_repository.dart';
@@ -77,6 +80,7 @@ class AppDependencies {
     this.applicationsRepository,
     this.notificationsRepository,
     this.campaignsRepository,
+    this.employersRepository,
     this.reportsRepository,
   });
 
@@ -90,6 +94,7 @@ class AppDependencies {
   final ApplicationsRepository? applicationsRepository;
   final NotificationsRepository? notificationsRepository;
   final CampaignsRepository? campaignsRepository;
+  final EmployersRepository? employersRepository;
   final ReportsRepository? reportsRepository;
 }
 
@@ -122,6 +127,8 @@ class KikApp extends StatelessWidget {
         FirestoreNotificationsRepository();
     final campaignsRepo =
         dependencies.campaignsRepository ?? FirestoreCampaignsRepository();
+    final employersRepo =
+        dependencies.employersRepository ?? FirestoreEmployersRepository();
     final reportsRepo =
         dependencies.reportsRepository ?? FirestoreReportsRepository();
 
@@ -169,6 +176,9 @@ class KikApp extends StatelessWidget {
         ),
         BlocProvider<CampaignsCubit>(
           create: (_) => CampaignsCubit(campaignsRepository: campaignsRepo),
+        ),
+        BlocProvider<EmployersCubit>(
+          create: (_) => EmployersCubit(employersRepository: employersRepo),
         ),
         BlocProvider<ReportsCubit>(
           create: (_) => ReportsCubit(reportsRepository: reportsRepo),

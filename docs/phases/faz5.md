@@ -6,8 +6,8 @@
 
 ## Kurallar & Sınırlar
 - Tam otonom çalış; soru sormadan uçtan uca tamamla.
-- UI tasarımları **Stitch'te hazır** -> Stitch MCP bağlayarak ilgili ekranları birebir incele ve koda geçir.
-- Kapsam: SADECE Faz 5 (İş Veren ekranları 18–23, 26, 27, 29 + Kampanyacı ekranları 32–34 + uçtan uca entegrasyon & DI/Provider bağlantıları).
+- UI tasarımları **Stitch'te hazır** (`Kikapp UI desing` — Monochrome Minimalist) -> Stitch MCP bağlayarak ilgili ekranları birebir incele ve Faz 4 tokenlarıyla (`colors, paddings, styles, strings`) tutarlı şekilde koda geçir.
+- Kapsam: SADECE Faz 5 (İş Veren ekranları 18–23, 26, 27, 29 + Kampanyacı ekranları 32–34 + `AppRouter` placeholder'larını gerçek shell/ekranlara bağlama + `EmployersCubit` dahil kök DI entegrasyonu).
 - Renk, boşluk, font, stil, metin için SADECE `lib/core/constants/` kullan.
 - Büyük kart ve bileşenleri `presentation/widgets/` veya `lib/core/widgets/` altında ayır.
 - UI içinde doğrudan Firestore/Auth çağrısı yasak; sadece Cubit.
@@ -41,4 +41,5 @@
 - İş veren ve kampanyacı kritik akışları için widget testleri ekle.
 - `/home/halil/Development/Flutter/flutter/bin/flutter analyze` -> 0 hata / 0 uyarı.
 - `/home/halil/Development/Flutter/flutter/bin/flutter test` -> tüm testler yeşil.
+- **Canlı Emülatör Testi (Zorunlu):** Kodlama ve unit/widget testler bittikten sonra Firebase Local Emulator Suite + Android Emülatörünü başlat, uygulamayı çalıştırıp İş Veren (abonelik popup -> mock ödeme -> ilan gir/düzenle -> başvuran onay/red -> kayıtlı iş arayanlar -> hesap) ve Kampanyacı (kampanya oluştur -> kota çubuğu -> silme) akışlarını canlı test et, test bitince emülatörleri temiz kapat.
 - Kısa özet raporla bitir; commit/push yapma.

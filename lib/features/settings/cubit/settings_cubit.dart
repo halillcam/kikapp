@@ -127,4 +127,7 @@ class SettingsCubit extends Cubit<SettingsState> {
       return false;
     }
   }
+
+  /// Oturum değiştiğinde ayarlar state'ini sıfırlar.
+  void reset() => emit(const SettingsInitial());
 }

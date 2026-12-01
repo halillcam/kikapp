@@ -176,6 +176,9 @@ class ProfileCubit extends Cubit<ProfileState> {
     emit(current.copyWith(actionSuccess: null, failure: null));
   }
 
+  /// Oturum değiştiğinde profil state'ini sıfırlar.
+  void reset() => emit(const ProfileInitial());
+
   Future<bool> _runUpdate({
     required Future<AppUser> Function() action,
     required ProfileActionSuccess success,

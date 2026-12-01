@@ -200,6 +200,9 @@ class CvCubit extends Cubit<CvState> {
     emit(current.copyWith(showSuccessAnimation: false));
   }
 
+  /// Oturum değiştiğinde CV state'ini sıfırlar.
+  void reset() => emit(const CvInitial());
+
   String? _validateCv(UserCv cv) {
     final adError = AppValidators.validateRequired(
       cv.ad,

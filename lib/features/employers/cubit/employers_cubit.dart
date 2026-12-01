@@ -166,6 +166,9 @@ class EmployersCubit extends Cubit<EmployersState> {
     );
   }
 
+  /// Oturum değiştiğinde kayıtlı iş arayanlar önbelleğini sıfırlar.
+  void reset() => emit(const EmployersInitial());
+
   String? _normalizeFilter(String? filter) {
     final trimmed = filter?.trim();
     return (trimmed == null || trimmed.isEmpty) ? null : trimmed;

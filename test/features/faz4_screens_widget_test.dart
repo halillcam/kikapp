@@ -181,7 +181,7 @@ void main() {
       },
     );
 
-    testWidgets('routes employer & campaignPartner to Faz 5 placeholders', (
+    testWidgets('routes employer & campaignPartner to Faz 5 shells', (
       tester,
     ) async {
       final employerAuth = FakeAuthRepository(
@@ -206,7 +206,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.employerPlaceholderTitle), findsOneWidget);
+      expect(find.text(AppStrings.navMyJobs), findsAtLeastNWidgets(1));
+      expect(find.text(AppStrings.selectPlanHeading), findsOneWidget);
 
       final partnerAuth = FakeAuthRepository(
         session: const AuthSessionUser(
@@ -229,10 +230,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(
-        find.text(AppStrings.campaignPartnerPlaceholderTitle),
-        findsOneWidget,
-      );
+      expect(find.text(AppStrings.navMyCampaigns), findsOneWidget);
+      expect(find.text(AppStrings.campaignMonthlyQuotaTitle), findsOneWidget);
     });
   });
 

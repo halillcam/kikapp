@@ -4,17 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../features/applications/presentation/pages/my_applications_page.dart';
 import '../../features/auth/data/models/app_user.dart';
 import '../../features/campaigns/cubit/campaigns_cubit.dart';
-import '../../features/campaigns/cubit/campaigns_state.dart';
 import '../../features/campaigns/presentation/pages/campaigns_page.dart';
 import '../../features/jobs/presentation/pages/jobs_feed_page.dart';
 import '../../features/notifications/cubit/notifications_cubit.dart';
-import '../../features/notifications/cubit/notifications_state.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
-import '../constants/colors.dart';
-import '../constants/paddings.dart';
 import '../constants/strings.dart';
-import '../constants/styles.dart';
+import '../widgets/app_bottom_nav_bar.dart';
 
 /// İş Arayan 5 sekmeli ana kabuk ekranı (`IndexedStack`).
 ///
@@ -63,6 +59,13 @@ class _JobSeekerShellState extends State<JobSeekerShell> {
 
   @override
   Widget build(BuildContext context) {
+    final hasNewCampaigns = context.select<CampaignsCubit, bool>(
+      (cubit) => cubit.state.hasNewCampaignsBadge,
+    );
+    final unreadCount = context.select<NotificationsCubit, int>(
+      (cubit) => cubit.state.unreadCount,
+    );
+
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
@@ -77,165 +80,38 @@ class _JobSeekerShellState extends State<JobSeekerShell> {
           ProfilePage(user: widget.user),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(
-            top: BorderSide(
-              color: AppColors.border,
-              width: AppPaddings.borderWidth,
-            ),
+      bottomNavigationBar: AppBottomNavBar(
+        currentIndex: _currentIndex,
+        onSelect: _selectTab,
+        tabs: [
+          const AppBottomNavTab(
+            label: AppStrings.navJobs,
+            icon: Icons.work_outline,
+            activeIcon: Icons.work,
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: AppPaddings.bottomNavHeight,
-            child: Row(
-              children: [
-                _NavTabItem(
-                  label: AppStrings.navJobs,
-                  icon: Icons.work_outline,
-                  activeIcon: Icons.work,
-                  isSelected: _currentIndex == 0,
-                  onTap: () => _selectTab(0),
-                ),
-                _NavTabItem(
-                  label: AppStrings.navMyApplications,
-                  icon: Icons.description_outlined,
-                  activeIcon: Icons.description,
-                  isSelected: _currentIndex == 1,
-                  onTap: () => _selectTab(1),
-                ),
-                BlocSelector<CampaignsCubit, CampaignsState, bool>(
-                  selector: (state) => state.hasNewCampaignsBadge,
-                  builder: (context, hasNewCampaigns) {
-                    return _NavTabItem(
-                      label: AppStrings.navCampaigns,
-                      icon: Icons.card_giftcard_outlined,
-                      activeIcon: Icons.card_giftcard,
-                      isSelected: _currentIndex == 2,
-                      showDotBadge: hasNewCampaigns,
-                      onTap: () => _selectTab(2),
-                    );
-                  },
-                ),
-                BlocSelector<NotificationsCubit, NotificationsState, int>(
-                  selector: (state) => state.unreadCount,
-                  builder: (context, unreadCount) {
-                    return _NavTabItem(
-                      label: AppStrings.navNotifications,
-                      icon: Icons.notifications_outlined,
-                      activeIcon: Icons.notifications,
-                      isSelected: _currentIndex == 3,
-                      badgeCount: unreadCount,
-                      onTap: () => _selectTab(3),
-                    );
-                  },
-                ),
-                _NavTabItem(
-                  label: AppStrings.navProfile,
-                  icon: Icons.person_outline,
-                  activeIcon: Icons.person,
-                  isSelected: _currentIndex == 4,
-                  onTap: () => _selectTab(4),
-                ),
-              ],
-            ),
+          const AppBottomNavTab(
+            label: AppStrings.navMyApplications,
+            icon: Icons.description_outlined,
+            activeIcon: Icons.description,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavTabItem extends StatelessWidget {
-  const _NavTabItem({
-    required this.label,
-    required this.icon,
-    required this.activeIcon,
-    required this.isSelected,
-    required this.onTap,
-    this.showDotBadge = false,
-    this.badgeCount = 0,
-  });
-
-  final String label;
-  final IconData icon;
-  final IconData activeIcon;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final bool showDotBadge;
-  final int badgeCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isSelected ? AppColors.primary : AppColors.textMuted;
-
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(
-                  isSelected ? activeIcon : icon,
-                  size: AppPaddings.iconMd,
-                  color: color,
-                ),
-                if (badgeCount > 0)
-                  Positioned(
-                    right: -8,
-                    top: -6,
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minWidth: AppPaddings.badgeCountSize,
-                        minHeight: AppPaddings.badgeCountSize,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppPaddings.xxs,
-                      ),
-                      decoration: const BoxDecoration(
-                        color: AppColors.badgeBackground,
-                        borderRadius: AppPaddings.borderRadiusFull,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        badgeCount > 99 ? '99+' : '$badgeCount',
-                        style: AppStyles.badge.copyWith(fontSize: 10),
-                      ),
-                    ),
-                  )
-                else if (showDotBadge)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: Container(
-                      width: AppPaddings.badgeDotSize,
-                      height: AppPaddings.badgeDotSize,
-                      decoration: const BoxDecoration(
-                        color: AppColors.badgeDot,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppPaddings.xxs),
-            Text(
-              label,
-              style: AppStyles.labelSmall.copyWith(
-                color: color,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+          AppBottomNavTab(
+            label: AppStrings.navCampaigns,
+            icon: Icons.card_giftcard_outlined,
+            activeIcon: Icons.card_giftcard,
+            showDotBadge: hasNewCampaigns,
+          ),
+          AppBottomNavTab(
+            label: AppStrings.navNotifications,
+            icon: Icons.notifications_outlined,
+            activeIcon: Icons.notifications,
+            badgeCount: unreadCount,
+          ),
+          const AppBottomNavTab(
+            label: AppStrings.navProfile,
+            icon: Icons.person_outline,
+            activeIcon: Icons.person,
+          ),
+        ],
       ),
     );
   }

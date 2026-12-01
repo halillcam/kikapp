@@ -6,11 +6,11 @@ import '../../../../core/constants/paddings.dart';
 import '../../../../core/constants/strings.dart';
 import '../../../../core/constants/styles.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/widgets/account_security_card.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/initials_avatar.dart';
 import '../../../../core/widgets/profile_card.dart';
 import '../../../auth/data/models/app_user.dart';
-import '../../../auth/presentation/pages/forgot_password_page.dart';
 import '../../../cv/cubit/cv_cubit.dart';
 import '../../../cv/cubit/cv_state.dart';
 import '../../../cv/presentation/pages/cv_form_page.dart';
@@ -19,7 +19,6 @@ import '../../../professions/cubit/professions_state.dart';
 import '../../../professions/data/models/profession_catalog.dart';
 import '../../../professions/presentation/pages/profession_selection_page.dart';
 import '../../../settings/presentation/pages/settings_page.dart';
-import '../widgets/change_password_dialog.dart';
 import 'update_user_info_page.dart';
 
 /// İş Arayan Profil ekranı (Ekran 15 — Stitch ekran 24, 35 & 65 tasarımı).
@@ -106,17 +105,6 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
     );
-  }
-
-  Future<void> _openChangePassword() async {
-    final updated = await ChangePasswordDialog.show(context);
-    if (updated && mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text(AppStrings.passwordUpdatedSuccess)),
-        );
-    }
   }
 
   @override
@@ -375,79 +363,9 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: AppPaddings.lg),
 
               // Hesap Güvenliği kartı
-              ProfileCard(
-                title: AppStrings.accountSecurityCardTitle,
-                padding: AppPaddings.zero,
-                child: Column(
-                  children: [
-                    _SecurityActionRow(
-                      icon: Icons.lock_outline,
-                      label: AppStrings.changePassword,
-                      onTap: _openChangePassword,
-                    ),
-                    const Divider(
-                      indent: AppPaddings.md,
-                      endIndent: AppPaddings.md,
-                    ),
-                    _SecurityActionRow(
-                      icon: Icons.help_outline,
-                      label: AppStrings.forgotPasswordTitle,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ForgotPasswordPage(
-                              initialEmail: user.email,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
+              AccountSecurityCard(email: user.email),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SecurityActionRow extends StatelessWidget {
-  const _SecurityActionRow({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppPaddings.borderRadiusLg,
-      child: Padding(
-        padding: AppPaddings.card,
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: AppPaddings.iconMd,
-              color: AppColors.textPrimary,
-            ),
-            const SizedBox(width: AppPaddings.sm),
-            Expanded(
-              child: Text(label, style: AppStyles.bodyMedium),
-            ),
-            const Icon(
-              Icons.chevron_right,
-              size: AppPaddings.iconSm,
-              color: AppColors.textMuted,
-            ),
-          ],
         ),
       ),
     );

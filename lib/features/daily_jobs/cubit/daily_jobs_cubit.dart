@@ -487,6 +487,9 @@ class DailyJobsCubit extends Cubit<DailyJobsState> {
     emit(state.copyWith(actionSuccess: null, failure: null));
   }
 
+  /// Oturum değiştiğinde günlük iş önbelleğini sıfırlar.
+  void reset() => emit(const DailyJobsState());
+
   bool _areKeyListsEqual(List<String>? a, List<String>? b) {
     if (identical(a, b)) return true;
     if (a == null || b == null) return a == b;

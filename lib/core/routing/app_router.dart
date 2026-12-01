@@ -1,14 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../features/applications/cubit/applications_cubit.dart';
 import '../../features/auth/cubit/auth_cubit.dart';
 import '../../features/auth/cubit/auth_state.dart';
 import '../../features/auth/presentation/pages/email_verification_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/campaigns/cubit/campaigns_cubit.dart';
+import '../../features/campaigns/presentation/pages/my_campaigns_page.dart';
+import '../../features/cv/cubit/cv_cubit.dart';
+import '../../features/daily_jobs/cubit/daily_jobs_cubit.dart';
+import '../../features/employers/cubit/employers_cubit.dart';
+import '../../features/jobs/cubit/jobs_cubit.dart';
+import '../../features/notifications/cubit/notifications_cubit.dart';
 import '../../features/professions/presentation/pages/profession_selection_page.dart';
+import '../../features/profile/cubit/profile_cubit.dart';
+import '../../features/settings/cubit/settings_cubit.dart';
 import '../widgets/loading_view.dart';
+import 'employer_shell.dart';
 import 'job_seeker_shell.dart';
-import 'role_placeholder_page.dart';
 
 /// `AuthCubit` durumuna göre uygulama kök ekranını otomatik yönlendiren router.
 ///
@@ -17,11 +27,13 @@ import 'role_placeholder_page.dart';
 /// - `needsEmailVerification` -> [EmailVerificationPage]
 /// - `needsProfessionSetup` -> [ProfessionSelectionPage] (onboarding)
 /// - `jobSeeker` -> [JobSeekerShell] (5 sekmeli `IndexedStack`)
-/// - `employer` -> [RolePlaceholderPage.employer] (Faz 5'te dolacak)
-/// - `campaignPartner` -> [RolePlaceholderPage.campaignPartner] (Faz 5'te dolacak)
+/// - `employer` -> [EmployerShell] (5 sekmeli `IndexedStack`)
+/// - `campaignPartner` -> [MyCampaignsPage] (alt menüsüz tek ekran)
 ///
-/// Giriş/kayıt sırasında yayılan geçici [AuthLoading] ve [AuthError] durumlarında
-/// son kararlı ekranı koruyarak form girdilerinin sıfırlanmasını önler.
+/// Çıkış yapıldığında veya farklı bir kullanıcı hesabına geçildiğinde
+/// kullanıcıya bağlı Cubit durumlarını sıfırlar. Giriş/kayıt sırasında yayılan
+/// geçici [AuthLoading] ve [AuthError] durumlarında son kararlı ekranı koruyarak
+/// form girdilerinin sıfırlanmasını önler.
 class AppRouter extends StatefulWidget {
   const AppRouter({super.key});
 
@@ -31,10 +43,52 @@ class AppRouter extends StatefulWidget {
 
 class _AppRouterState extends State<AppRouter> {
   AuthState? _lastStableState;
+  String? _lastAuthenticatedUid;
+
+  String? _extractUid(AuthState state) {
+    return switch (state) {
+      AuthNeedsEmailVerification() => state.user.uid,
+      AuthNeedsProfessionSetup() => state.user.uid,
+      AuthAuthenticatedJobSeeker() => state.user.uid,
+      AuthAuthenticatedEmployer() => state.user.uid,
+      AuthAuthenticatedCampaignPartner() => state.user.uid,
+      _ => null,
+    };
+  }
+
+  void _resetUserScopedCubits(BuildContext context) {
+    context.read<JobsCubit>().reset();
+    context.read<DailyJobsCubit>().reset();
+    context.read<ApplicationsCubit>().reset();
+    context.read<NotificationsCubit>().reset();
+    context.read<CampaignsCubit>().reset();
+    context.read<EmployersCubit>().reset();
+    context.read<ProfileCubit>().reset();
+    context.read<CvCubit>().reset();
+    context.read<SettingsCubit>().reset();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<AuthCubit, AuthState>(
+    return BlocConsumer<AuthCubit, AuthState>(
+      listener: (context, state) {
+        if (state is AuthUnauthenticated) {
+          if (_lastAuthenticatedUid != null) {
+            _lastAuthenticatedUid = null;
+            _resetUserScopedCubits(context);
+          }
+          return;
+        }
+
+        final nextUid = _extractUid(state);
+        if (nextUid != null) {
+          if (_lastAuthenticatedUid != null &&
+              _lastAuthenticatedUid != nextUid) {
+            _resetUserScopedCubits(context);
+          }
+          _lastAuthenticatedUid = nextUid;
+        }
+      },
       builder: (context, state) {
         if (state is! AuthInitial &&
             state is! AuthLoading &&
@@ -78,11 +132,11 @@ class _AppRouterState extends State<AppRouter> {
           key: ValueKey('job_seeker_shell_${state.user.uid}'),
           user: state.user,
         ),
-      AuthAuthenticatedEmployer() => RolePlaceholderPage.employer(
+      AuthAuthenticatedEmployer() => EmployerShell(
           key: ValueKey('employer_shell_${state.user.uid}'),
           user: state.user,
         ),
-      AuthAuthenticatedCampaignPartner() => RolePlaceholderPage.campaignPartner(
+      AuthAuthenticatedCampaignPartner() => MyCampaignsPage(
           key: ValueKey('campaign_partner_shell_${state.user.uid}'),
           user: state.user,
         ),

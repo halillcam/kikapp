@@ -273,6 +273,9 @@ class CampaignsCubit extends Cubit<CampaignsState> {
     emit(state.copyWith(actionSuccess: null, failure: null));
   }
 
+  /// Oturum değiştiğinde kampanya ve kota önbelleğini sıfırlar.
+  void reset() => emit(const CampaignsState());
+
   List<Campaign> _mergeUniqueById(
     List<Campaign> existing,
     List<Campaign> incoming,

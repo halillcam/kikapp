@@ -428,6 +428,9 @@ class JobsCubit extends Cubit<JobsState> {
     emit(state.copyWith(actionSuccess: null, failure: null));
   }
 
+  /// Oturum değiştiğinde kullanıcıya özel ilan önbelleğini sıfırlar.
+  void reset() => emit(const JobsState());
+
   JobsState _replaceJobInState(JobPosting updated) {
     final updatedFeed = state.feedJobs
         .map((job) => job.id == updated.id ? updated : job)

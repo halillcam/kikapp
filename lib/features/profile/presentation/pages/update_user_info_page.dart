@@ -41,6 +41,8 @@ class _UpdateUserInfoPageState extends State<UpdateUserInfoPage> {
 
   late final TextEditingController _fullNameController;
   late final TextEditingController _phoneController;
+  late final TextEditingController _companyTitleController;
+  late final TextEditingController _contactInfoController;
   late final TextEditingController _emailController;
   final _fullNameFocusNode = FocusNode();
   final _phoneFocusNode = FocusNode();
@@ -50,13 +52,19 @@ class _UpdateUserInfoPageState extends State<UpdateUserInfoPage> {
     super.initState();
     _fullNameController = TextEditingController(text: widget.user.fullName);
     _phoneController = TextEditingController(text: widget.user.phone ?? '');
+    _companyTitleController = TextEditingController(
+      text: widget.user.companyTitle ?? '',
+    );
+    _contactInfoController = TextEditingController(
+      text: widget.user.contactInfo ?? '',
+    );
     _emailController = TextEditingController(text: widget.user.email);
 
     context.read<ProfileCubit>().loadProfile(widget.user.uid);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (widget.focusPhone) {
+      if (widget.focusPhone && !widget.user.isEmployer) {
         _phoneFocusNode.requestFocus();
       } else if (widget.focusFullName) {
         _fullNameFocusNode.requestFocus();
@@ -68,6 +76,8 @@ class _UpdateUserInfoPageState extends State<UpdateUserInfoPage> {
   void dispose() {
     _fullNameController.dispose();
     _phoneController.dispose();
+    _companyTitleController.dispose();
+    _contactInfoController.dispose();
     _emailController.dispose();
     _fullNameFocusNode.dispose();
     _phoneFocusNode.dispose();
@@ -80,12 +90,22 @@ class _UpdateUserInfoPageState extends State<UpdateUserInfoPage> {
     final profileCubit = context.read<ProfileCubit>();
     final authCubit = context.read<AuthCubit>();
 
-    final phoneText = _phoneController.text.trim();
-    final updated = await profileCubit.updateJobSeekerInfo(
-      uid: widget.user.uid,
-      fullName: _fullNameController.text.trim(),
-      phone: phoneText.isEmpty ? null : phoneText,
-    );
+    final bool updated;
+    if (widget.user.isEmployer) {
+      updated = await profileCubit.updateEmployerInfo(
+        uid: widget.user.uid,
+        fullName: _fullNameController.text.trim(),
+        companyTitle: _companyTitleController.text.trim(),
+        contactInfo: _contactInfoController.text.trim(),
+      );
+    } else {
+      final phoneText = _phoneController.text.trim();
+      updated = await profileCubit.updateJobSeekerInfo(
+        uid: widget.user.uid,
+        fullName: _fullNameController.text.trim(),
+        phone: phoneText.isEmpty ? null : phoneText,
+      );
+    }
 
     if (updated && mounted) {
       await authCubit.refreshUserProfile();
@@ -210,7 +230,9 @@ class _UpdateUserInfoPageState extends State<UpdateUserInfoPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ProfileCard(
-                    title: AppStrings.personalInfoSection,
+                    title: widget.user.isEmployer
+                        ? AppStrings.companyInfoCardTitle
+                        : AppStrings.personalInfoSection,
                     child: Form(
                       key: _infoFormKey,
                       child: Column(
@@ -227,21 +249,52 @@ class _UpdateUserInfoPageState extends State<UpdateUserInfoPage> {
                             enabled: !isUpdating,
                           ),
                           const SizedBox(height: AppPaddings.md),
-                          AppTextField(
-                            controller: _phoneController,
-                            focusNode: _phoneFocusNode,
-                            label: AppStrings.phoneLabel,
-                            hintText: AppStrings.phoneOptionalHint,
-                            keyboardType: TextInputType.phone,
-                            textInputAction: TextInputAction.done,
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return null;
-                              }
-                              return AppValidators.validateTurkishPhone(value);
-                            },
-                            enabled: !isUpdating,
-                          ),
+                          if (widget.user.isEmployer) ...[
+                            AppTextField(
+                              controller: _companyTitleController,
+                              label: AppStrings.companyTitleLabel,
+                              hintText: AppStrings.companyTitleHint,
+                              textCapitalization: TextCapitalization.words,
+                              textInputAction: TextInputAction.next,
+                              validator: (value) =>
+                                  AppValidators.validateRequired(
+                                value,
+                                fieldName: AppStrings.companyTitleLabel,
+                              ),
+                              enabled: !isUpdating,
+                            ),
+                            const SizedBox(height: AppPaddings.md),
+                            AppTextField(
+                              controller: _contactInfoController,
+                              label: AppStrings.contactInfoLabel,
+                              hintText: AppStrings.contactInfoHint,
+                              keyboardType: TextInputType.phone,
+                              textInputAction: TextInputAction.done,
+                              validator: (value) =>
+                                  AppValidators.validateRequired(
+                                value,
+                                fieldName: AppStrings.contactInfoLabel,
+                              ),
+                              enabled: !isUpdating,
+                            ),
+                          ] else
+                            AppTextField(
+                              controller: _phoneController,
+                              focusNode: _phoneFocusNode,
+                              label: AppStrings.phoneLabel,
+                              hintText: AppStrings.phoneOptionalHint,
+                              keyboardType: TextInputType.phone,
+                              textInputAction: TextInputAction.done,
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return null;
+                                }
+                                return AppValidators.validateTurkishPhone(
+                                  value,
+                                );
+                              },
+                              enabled: !isUpdating,
+                            ),
                           const SizedBox(height: AppPaddings.lg),
                           AppButton(
                             label: AppStrings.saveChanges,

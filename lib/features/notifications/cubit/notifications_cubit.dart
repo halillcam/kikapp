@@ -138,6 +138,9 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     }
   }
 
+  /// Oturum değiştiğinde bildirim önbelleğini sıfırlar.
+  void reset() => emit(const NotificationsState());
+
   List<AppNotification> _mergeUniqueById(
     List<AppNotification> existing,
     List<AppNotification> incoming,

@@ -121,5 +121,12 @@ abstract final class AppPaddings {
   static const double maxContentWidth = 480.0;
   static const double borderWidth = 1.0;
   static const double borderWidthThick = 1.5;
+  static const double borderWidthSelected = 2.0;
   static const double dividerThickness = 1.0;
+  static const double progressBarHeight = 8.0;
+  static const double skeletonLineHeight = 12.0;
+  static const double skeletonLineHeightLg = 16.0;
+  static const double skeletonChipWidth = 72.0;
+  static const double skeletonChipHeight = 24.0;
+  static const double iconMenu = 20.0;
 }
