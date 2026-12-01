@@ -149,7 +149,7 @@ abstract final class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: AppPaddings.borderRadiusMd,
+          borderRadius: AppPaddings.borderRadiusLg,
           side: BorderSide(
             color: AppColors.border,
             width: AppPaddings.borderWidth,

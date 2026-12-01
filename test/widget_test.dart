@@ -2,16 +2,30 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:kikapp/core/config/fallback_professions.dart';
 import 'package:kikapp/core/constants/strings.dart';
 import 'package:kikapp/core/utils/date_formatter.dart';
 import 'package:kikapp/core/utils/validators.dart';
 import 'package:kikapp/main.dart';
 
+import 'helpers/fake_repositories.dart';
+
 void main() {
-  testWidgets('KikApp renders Faz 1 foundation placeholder', (tester) async {
-    await tester.pumpWidget(const KikApp());
-    expect(find.text(AppStrings.foundationPlaceholderTitle), findsOneWidget);
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  testWidgets('KikApp routes unauthenticated users to LoginPage', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      KikApp(dependencies: createFakeAppDependencies()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.loginHeading), findsOneWidget);
+    expect(find.text(AppStrings.loginTitle), findsOneWidget);
   });
 
   group('AppValidators', () {

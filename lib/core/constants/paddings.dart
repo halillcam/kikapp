@@ -22,14 +22,16 @@ abstract final class AppPaddings {
   static const EdgeInsets allLg = EdgeInsets.all(lg);
   static const EdgeInsets allXl = EdgeInsets.all(xl);
 
+  // Stitch mobil kenar boşlukları (outer margin = 20px)
   static const EdgeInsets screen = EdgeInsets.symmetric(
-    horizontal: md,
+    horizontal: lg,
     vertical: md,
   );
   static const EdgeInsets screenHorizontal = EdgeInsets.symmetric(
-    horizontal: md,
+    horizontal: lg,
   );
   static const EdgeInsets screenVertical = EdgeInsets.symmetric(vertical: md);
+  static const EdgeInsets screenList = EdgeInsets.fromLTRB(lg, md, lg, xxl);
   static const EdgeInsets card = EdgeInsets.all(md);
   static const EdgeInsets cardCompact = EdgeInsets.all(sm);
   static const EdgeInsets listItem = EdgeInsets.symmetric(
@@ -52,7 +54,20 @@ abstract final class AppPaddings {
     horizontal: sm,
     vertical: xxs + 2,
   );
+  static const EdgeInsets badge = EdgeInsets.symmetric(
+    horizontal: sm,
+    vertical: xxs,
+  );
+  static const EdgeInsets segmentedTrack = EdgeInsets.all(xxs);
+  static const EdgeInsets segmentedItem = EdgeInsets.symmetric(
+    horizontal: md,
+    vertical: xs + 2,
+  );
   static const EdgeInsets dialog = EdgeInsets.all(xl);
+  static const EdgeInsets dialogInset = EdgeInsets.symmetric(
+    horizontal: lg,
+    vertical: xl,
+  );
   static const EdgeInsets bottomSheet = EdgeInsets.fromLTRB(lg, md, lg, xl);
 
   // Köşe yuvarlatma (radius) değerleri
@@ -98,6 +113,12 @@ abstract final class AppPaddings {
   static const double avatarMd = 56.0;
   static const double avatarLg = 72.0;
   static const double badgeDotSize = 8.0;
+  static const double badgeCountSize = 18.0;
+  static const double bottomNavHeight = 64.0;
+  static const double checkboxSize = 20.0;
+  static const double handleBarWidth = 40.0;
+  static const double handleBarHeight = 4.0;
+  static const double maxContentWidth = 480.0;
   static const double borderWidth = 1.0;
   static const double borderWidthThick = 1.5;
   static const double dividerThickness = 1.0;

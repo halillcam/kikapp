@@ -122,7 +122,7 @@ lib/
 - `reports`: İlan şikayet oluşturma (`{jobId}_{reporterUid}`).
 - Bitiş kriteri: Tüm iş mantığı UI'dan bağımsız hazır, `flutter analyze` sıfır hata.
 
-### [ ] Faz 4 — Ortak Widget'lar + Auth & İş Arayan UI (Stitch MCP)
+### [x] Faz 4 — Ortak Widget'lar + Auth & İş Arayan UI (Stitch MCP)
 - **Not:** Tasarımlar Stitch'te hazır; bu fazda Stitch MCP bağlanarak tasarımlar birebir koda geçirilir.
 - `lib/core/widgets/`: `profile_card.dart`, `job_card.dart`, `daily_job_card.dart`, `campaign_card.dart`, `initials_avatar.dart`, `empty_state_view.dart`, `app_button.dart`, `app_text_field.dart`, `consent_dialog.dart`.
 - Routing + rol bazlı 5 sekmeli alt menü (`IndexedStack`).

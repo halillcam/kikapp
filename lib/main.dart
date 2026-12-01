@@ -1,17 +1,52 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/config/app_env.dart';
 import 'core/config/firebase_config.dart';
-import 'core/constants/paddings.dart';
 import 'core/constants/strings.dart';
-import 'core/constants/styles.dart';
+import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/date_formatter.dart';
+import 'features/applications/cubit/applications_cubit.dart';
+import 'features/applications/data/repositories/applications_repository.dart';
+import 'features/applications/data/repositories/firestore_applications_repository.dart';
+import 'features/auth/cubit/auth_cubit.dart';
+import 'features/auth/data/repositories/auth_repository.dart';
+import 'features/auth/data/repositories/firebase_auth_repository.dart';
+import 'features/campaigns/cubit/campaigns_cubit.dart';
+import 'features/campaigns/data/repositories/campaigns_repository.dart';
+import 'features/campaigns/data/repositories/firestore_campaigns_repository.dart';
+import 'features/cv/cubit/cv_cubit.dart';
+import 'features/cv/data/repositories/cv_repository.dart';
+import 'features/cv/data/repositories/firestore_cv_repository.dart';
+import 'features/daily_jobs/cubit/daily_jobs_cubit.dart';
+import 'features/daily_jobs/data/repositories/daily_jobs_repository.dart';
+import 'features/daily_jobs/data/repositories/firestore_daily_jobs_repository.dart';
+import 'features/jobs/cubit/jobs_cubit.dart';
+import 'features/jobs/data/repositories/firestore_jobs_repository.dart';
+import 'features/jobs/data/repositories/jobs_repository.dart';
+import 'features/notifications/cubit/notifications_cubit.dart';
+import 'features/notifications/data/repositories/firestore_notifications_repository.dart';
+import 'features/notifications/data/repositories/notifications_repository.dart';
+import 'features/professions/cubit/professions_cubit.dart';
+import 'features/professions/data/repositories/firestore_professions_repository.dart';
+import 'features/professions/data/repositories/professions_repository.dart';
+import 'features/profile/cubit/profile_cubit.dart';
+import 'features/profile/data/repositories/firebase_profile_repository.dart';
+import 'features/profile/data/repositories/profile_repository.dart';
+import 'features/reports/cubit/reports_cubit.dart';
+import 'features/reports/data/repositories/firestore_reports_repository.dart';
+import 'features/reports/data/repositories/reports_repository.dart';
+import 'features/settings/cubit/settings_cubit.dart';
+import 'features/settings/data/repositories/firebase_settings_repository.dart';
+import 'features/settings/data/repositories/settings_repository.dart';
 
-/// KİK App giriş noktası (Faz 1 temel başlatma iskeleti).
+/// KİK App giriş noktası.
 ///
-/// Ortam değişkenlerini yükler, Türkçe tarih biçimlendirmesini başlatır ve
-/// Firebase bağlantısını [FirebaseConfig] üzerinden kurar.
+/// Ortam değişkenlerini yükler, Türkçe tarih biçimlendirmesini başlatır,
+/// Firebase bağlantısını [FirebaseConfig] üzerinden kurar ve üst seviye
+/// [MultiBlocProvider] ile uygulamayı ayağa kaldırır.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppEnv.load();
@@ -20,56 +55,130 @@ Future<void> main() async {
   try {
     await FirebaseConfig.initialize();
   } catch (error) {
-    // Yerel emülatör / Firebase config dosyası henüz eklenmemişse uygulama
-    // geliştirme aşamasında çökmeden açılır; Faz 2'de hata yönlendirmesi bağlanır.
     debugPrint('Firebase başlatılamadı: $error');
   }
 
   runApp(const KikApp());
 }
 
-class KikApp extends StatelessWidget {
-  const KikApp({super.key});
+/// Uygulama genelinde kullanılan Repository bağımlılıkları paketi.
+///
+/// Üretimde varsayılan Firebase/Firestore implementasyonları kullanılır;
+/// widget testlerinde sahte/bellek içi implementasyonlar enjekte edilebilir.
+class AppDependencies {
+  const AppDependencies({
+    this.authRepository,
+    this.professionsRepository,
+    this.profileRepository,
+    this.cvRepository,
+    this.settingsRepository,
+    this.jobsRepository,
+    this.dailyJobsRepository,
+    this.applicationsRepository,
+    this.notificationsRepository,
+    this.campaignsRepository,
+    this.reportsRepository,
+  });
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppStrings.appName,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      home: const _FoundationHome(),
-    );
-  }
+  final AuthRepository? authRepository;
+  final ProfessionsRepository? professionsRepository;
+  final ProfileRepository? profileRepository;
+  final CvRepository? cvRepository;
+  final SettingsRepository? settingsRepository;
+  final JobsRepository? jobsRepository;
+  final DailyJobsRepository? dailyJobsRepository;
+  final ApplicationsRepository? applicationsRepository;
+  final NotificationsRepository? notificationsRepository;
+  final CampaignsRepository? campaignsRepository;
+  final ReportsRepository? reportsRepository;
 }
 
-class _FoundationHome extends StatelessWidget {
-  const _FoundationHome();
+class KikApp extends StatelessWidget {
+  const KikApp({
+    super.key,
+    this.dependencies = const AppDependencies(),
+    this.initializeAuth = true,
+  });
+
+  final AppDependencies dependencies;
+  final bool initializeAuth;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: AppPaddings.screen,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  AppStrings.foundationPlaceholderTitle,
-                  style: AppStyles.display,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppPaddings.xs),
-                Text(
-                  AppStrings.foundationPlaceholderSubtitle,
-                  style: AppStyles.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
+    final authRepo = dependencies.authRepository ?? FirebaseAuthRepository();
+    final professionsRepo =
+        dependencies.professionsRepository ?? FirestoreProfessionsRepository();
+    final profileRepo =
+        dependencies.profileRepository ?? FirebaseProfileRepository();
+    final cvRepo = dependencies.cvRepository ?? FirestoreCvRepository();
+    final settingsRepo = dependencies.settingsRepository ??
+        FirebaseSettingsRepository(authRepository: authRepo);
+    final jobsRepo = dependencies.jobsRepository ?? FirestoreJobsRepository();
+    final dailyJobsRepo =
+        dependencies.dailyJobsRepository ?? FirestoreDailyJobsRepository();
+    final applicationsRepo = dependencies.applicationsRepository ??
+        FirestoreApplicationsRepository();
+    final notificationsRepo = dependencies.notificationsRepository ??
+        FirestoreNotificationsRepository();
+    final campaignsRepo =
+        dependencies.campaignsRepository ?? FirestoreCampaignsRepository();
+    final reportsRepo =
+        dependencies.reportsRepository ?? FirestoreReportsRepository();
+
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthCubit>(
+          create: (_) {
+            final cubit = AuthCubit(
+              authRepository: authRepo,
+              allowDevEmailVerificationBypass:
+                  kDebugMode && AppEnv.useFirebaseEmulator,
+            );
+            if (initializeAuth) {
+              cubit.initialize();
+            }
+            return cubit;
+          },
         ),
+        BlocProvider<ProfessionsCubit>(
+          create: (_) =>
+              ProfessionsCubit(professionsRepository: professionsRepo),
+        ),
+        BlocProvider<ProfileCubit>(
+          create: (_) => ProfileCubit(profileRepository: profileRepo),
+        ),
+        BlocProvider<CvCubit>(
+          create: (_) => CvCubit(cvRepository: cvRepo),
+        ),
+        BlocProvider<SettingsCubit>(
+          create: (_) => SettingsCubit(settingsRepository: settingsRepo),
+        ),
+        BlocProvider<JobsCubit>(
+          create: (_) => JobsCubit(jobsRepository: jobsRepo),
+        ),
+        BlocProvider<DailyJobsCubit>(
+          create: (_) => DailyJobsCubit(dailyJobsRepository: dailyJobsRepo),
+        ),
+        BlocProvider<ApplicationsCubit>(
+          create: (_) =>
+              ApplicationsCubit(applicationsRepository: applicationsRepo),
+        ),
+        BlocProvider<NotificationsCubit>(
+          create: (_) =>
+              NotificationsCubit(notificationsRepository: notificationsRepo),
+        ),
+        BlocProvider<CampaignsCubit>(
+          create: (_) => CampaignsCubit(campaignsRepository: campaignsRepo),
+        ),
+        BlocProvider<ReportsCubit>(
+          create: (_) => ReportsCubit(reportsRepository: reportsRepo),
+        ),
+      ],
+      child: MaterialApp(
+        title: AppStrings.appName,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        home: const AppRouter(),
       ),
     );
   }

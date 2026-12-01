@@ -334,4 +334,172 @@ abstract final class AppStrings {
       'Başvuruyu onayladığınızda ad soyad, iletişim ve CV bilgileriniz yalnızca bu ilanın sahibi iş verenle paylaşılacaktır. Onay vermeden başvuru yapılamaz. Başvurmak istediğinizden emin misiniz?';
   static const String consentDailyApplicationBody =
       'Başvuruyu onayladığınızda ad soyad, cep telefonu ve meslek bilgileriniz yalnızca bu günlük iş ilanının sahibi iş verenle iletişim kurulması amacıyla paylaşılacaktır. Onay vermeden başvuru yapılamaz.';
+
+  // Faz 4 — Ekran & Bileşen Metinleri (Stitch uyumlu)
+  static const String appVersionLabel = 'KİK v1.0.0';
+  static const String editAction = 'Düzenle';
+  static const String okAction = 'Tamam';
+  static const String backToLogin = 'Giriş Ekranına Dön';
+  static const String signInWithDifferentAccount =
+      'Farklı bir hesapla giriş yap';
+  static const String orSeparator = 'veya';
+
+  // Auth ekran başlık ve alt metinleri (Ekran 1-4)
+  static const String registerHeading = 'Hesap Oluştur';
+  static const String registerSubtitle =
+      'Hemen kayıt ol, sana uygun işleri keşfet.';
+  static const String registerEmployerSubtitle =
+      'Firma hesabını oluştur, ilan ver ve adaylarla buluş.';
+  static const String alreadyHaveAccount = 'Zaten hesabın var mı?';
+  static const String loginHeading = 'Tekrar Hoş Geldin';
+  static const String loginSubtitle = 'Hesabına giriş yap.';
+  static const String dontHaveAccount = 'Hesabın yok mu?';
+  static const String forgotPasswordSubtitle =
+      'Kayıtlı e-posta adresini gir, şifre sıfırlama bağlantısını gönderelim.';
+  static const String verifyEmailHeading = 'E-postanı doğrula';
+  static String verifyEmailSentTo(String email) =>
+      '$email adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıklayarak hesabını doğrula.';
+  static String resendVerificationCountdown(int seconds) =>
+      'Tekrar Gönder ($seconds sn)';
+  static const String emailNotVerifiedYetMessage =
+      'E-postan henüz doğrulanmamış görünüyor. Gelen kutunu ve spam klasörünü kontrol edip bağlantıya tıkla.';
+  static const String registerConsentCheckbox =
+      'Bilgilerimin, abone iş verenler tarafından görüntülenmesine açık rıza veriyorum.';
+  static const String readConsentTextLink = 'Açık Rıza Metni';
+  static const String readKvkkTextLink = 'KVKK Aydınlatma Metni';
+  static const String readShareConsentLink = 'Onay metnini oku';
+
+  // Meslek & Alt Kategori Seçimi (Ekran 5)
+  static const String selectProfessionsHeading = 'Mesleğini Seç';
+  static const String searchProfessionsHint = 'Meslek veya alt kategori ara...';
+  static const String professionListSectionLabel = 'MESLEK LİSTESİ';
+  static const String maxProfessionsBanner =
+      'Maksimum meslek sayısına ulaştın.';
+  static const String subCategoriesOptionalLabel =
+      'Alt kategoriler (isteğe bağlı)';
+  static const String professionsUpdatedMessage = 'Meslek tercihlerin güncellendi.';
+
+  // CV (Ekran 6 & 16)
+  static const String cvSectionTitle = 'CV';
+  static const String cvPersonalInfoSection = 'KİŞİSEL BİLGİLER';
+  static const String cvExperiencesSection = 'SON 3 İŞ DENEYİMİ';
+  static const String cvProfessionLabel = 'Meslek';
+  static const String cvSubProfessionLabel = 'Alt Kategori (İsteğe Bağlı)';
+  static const String cvDurationHint = 'Örn: 2 yıl, 2023 - 2025';
+  static const String cvSkillsHint = 'Örn: Flutter, Dart, Firebase, Git';
+  static const String cvCompanyHint = 'Örn: Teknoloji A.Ş.';
+  static const String cvSavedSuccessTitle = 'CV Kaydedildi';
+  static const String cvUpdatedSuccessTitle = 'CV Güncellendi';
+  static const String cvSavedSuccessSubtitle =
+      'Özgeçmiş bilgilerin profiline güvenle kaydedildi. Artık tüm normal iş ilanlarına başvurabilirsin.';
+  static const String cvRemoveExperienceTooltip = 'Deneyimi Kaldır';
+  static String cvExperienceIndexTitle(int index) => '$index. İş Deneyimi';
+  static String cvLastUpdated(String date) => 'Son güncelleme: $date';
+  static const String cvNoExperienceHint =
+      'İstersen son 3 iş deneyimini "+" butonuyla ekleyebilirsin.';
+
+  // İş İlanları & Günlük İşler (Ekran 7-9, 12-14)
+  static const String jobsFeedHeading = 'Sana Uygun İşler';
+  static const String jobsTopTabNormal = 'İş İlanları';
+  static const String jobsTopTabDaily = 'Günlük İşler';
+  static const String jobDetailTitle = 'İlan Detayı';
+  static const String dailyJobDetailTitle = 'Günlük İş Detayı';
+  static const String jobDescriptionSection = 'İş Tanımı';
+  static const String salaryRangeSection = 'Maaş Aralığı';
+  static const String workTypeSection = 'Çalışma Şekli';
+  static const String professionCategorySection = 'Meslek & Kategori';
+  static const String dailyJobTag = 'Günlük İş';
+  static const String dailyBudgetPerDaySuffix = '/ gün';
+  static const String applyConfirmTitle = 'Başvurmak istediğinizden emin misiniz?';
+  static const String shareConsentCheckboxLabel =
+      'Bilgilerimin bu ilanın sahibi ile paylaşılmasını onaylıyorum.';
+  static const String shareConsentRequiredWarning =
+      'Onay vermezseniz başvuru yapılamaz, çünkü iş veren bilgilerinizi göremez.';
+  static const String dailyApplyIntro =
+      'Ad soyad, telefon ve meslek bilgilerin bu ilanın sahibi iş verene gönderilecek. Bu ilan için CV gerekmez.';
+  static const String applicationSubmittedSuccess =
+      'Başvurun iş verene iletildi.';
+  static const String reportJobMenuItem = 'Şikayet Et';
+  static const String goToCvButton = 'CV Gir';
+  static const String emptyDailyJobsTitle = 'Aktif günlük iş bulunamadı';
+  static const String emptyDailyJobsSubtitle =
+      'Şu an uygun günlük iş ilanı yok. Daha sonra tekrar kontrol edebilirsin.';
+
+  // Başvurularım (Ekran 10-11)
+  static const String myApplicationsTitle = 'Başvurularım';
+  static const String myApplicationsSubtitle =
+      'İş ve görev başvurularının anlık takip durumu.';
+  static const String applicationDetailTitle = 'Başvuru Detayı';
+  static const String applicationStatusPendingLabel = 'Beklemede';
+  static const String applicationStatusApprovedLabel = 'Onaylandı';
+  static const String applicationStatusRejectedLabel = 'Reddedildi';
+  static const String applicationDateLabel = 'Başvuru Tarihi';
+  static const String applicationTypeLabel = 'İlan Türü';
+  static const String applicationTypeNormal = 'Normal İş İlanı';
+  static const String applicationTypeDaily = 'Günlük İş';
+  static const String employerMessageSection = 'İş Veren Mesajı';
+  static const String applicationPendingInfo =
+      'Başvurun iş veren tarafından inceleniyor. Yanıt geldiğinde burada ve bildirimlerinde göreceksin.';
+  static const String applicationNoMessageFallback =
+      'İş veren ek bir mesaj bırakmadı.';
+
+  // Profil & Bilgi Güncelleme (Ekran 15 & 17)
+  static const String profileTitle = 'Profil';
+  static const String myProfessionsSection = 'Mesleklerim';
+  static const String personalInfoSection = 'Kişisel Bilgiler';
+  static const String noProfessionsSelectedHint = 'Henüz meslek seçmedin.';
+  static const String changePasswordTitle = 'Şifre Değiştir';
+  static const String currentPasswordLabel = 'Mevcut Şifre';
+  static const String newPasswordLabel = 'Yeni Şifre';
+  static const String newPasswordConfirmLabel = 'Yeni Şifre Tekrar';
+  static const String passwordUpdatedSuccess = 'Şifren başarıyla güncellendi.';
+  static const String userInfoUpdatedSuccess = 'Bilgilerin güncellendi.';
+  static const String emailChangeSectionTitle = 'E-posta Değişikliği';
+  static const String emailChangeInfoNote =
+      'Yeni e-posta adresine doğrulama bağlantısı gönderilir. Bağlantı onaylanana kadar mevcut e-postan değişmez.';
+  static const String sendEmailVerificationButton = 'Doğrulama Bağlantısı Gönder';
+  static const String emailChangeSentDialogTitle =
+      'Doğrulama Bağlantısı Gönderildi';
+  static const String emailChangeSentDialogBody =
+      'Yeni e-posta adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıklayıp onayladıktan sonra e-posta adresin güncellenecek.';
+  static const String newEmailLabel = 'Yeni E-posta';
+  static const String phoneOptionalHint = '05XX XXX XX XX (isteğe bağlı)';
+
+  // Bildirimler (Ekran 24)
+  static const String notificationsTitle = 'Bildirimler';
+  static const String notificationDetailTitle = 'Bildirim Detayı';
+  static const String notificationsSectionToday = 'BUGÜN';
+  static const String notificationsSectionEarlier = 'DAHA ÖNCE';
+
+  // Ayarlar (Ekran 25)
+  static const String settingsNotificationsSection = 'BİLDİRİMLER';
+  static const String settingsNotificationsSubtitle =
+      'Başvuru sonuçlarını bildirim olarak al.';
+  static const String settingsPrivacySection = 'GİZLİLİK';
+  static const String settingsPrivacySubtitle =
+      'Açıkken bilgilerin abone iş verenler tarafından görüntülenebilir. İstediğin zaman kapatabilirsin.';
+  static const String settingsAccountSection = 'HESAP';
+  static const String logoutConfirmTitle = 'Çıkış yapmak istiyor musun?';
+  static const String logoutConfirmBody =
+      'Hesabından çıkış yapılacak. İstediğin zaman tekrar giriş yapabilirsin.';
+
+  // Kampanyalar (Ekran 31)
+  static const String campaignsTitle = 'Kampanyalar';
+  static const String campaignsSubtitle =
+      'Anlaşmalı işletmelerde uygulamayı kullananlara özel indirimler.';
+  static String campaignRemainingDaysText(int days) =>
+      days <= 0 ? 'Son gün bugün' : '$days gün kaldı';
+
+  // Şikayet (Ekran 28)
+  static const String reportJobSubtitle =
+      'Bu ilanda bir sorun olduğunu düşünüyorsan bize bildir.';
+  static const String reportSelectReasonHint = 'Bir şikayet sebebi seçin.';
+
+  // Faz 5 Placeholder ekranları (İş Veren & Kampanyacı)
+  static const String employerPlaceholderTitle = 'İş Veren Paneli';
+  static const String employerPlaceholderSubtitle =
+      'İş veren ekranları (İlanlarım, İş Arayanlar, Abonelik ve Hesap) Faz 5 aşamasında eklenecek.';
+  static const String campaignPartnerPlaceholderTitle = 'Kampanyalarım';
+  static const String campaignPartnerPlaceholderSubtitle =
+      'Kampanyacı ekranları (Kampanya Oluşturma ve Kota Takibi) Faz 5 aşamasında eklenecek.';
 }

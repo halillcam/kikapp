@@ -28,22 +28,24 @@ abstract final class AppColors {
 
   static const Color background = white;
   static const Color surface = white;
+  static const Color surfaceCanvas = Color(0xFFF9F9F9);
+  static const Color surfaceLow = Color(0xFFF4F3F3);
   static const Color surfaceVariant = gray100;
   static const Color surfaceElevated = gray50;
 
-  // Metin renkleri
-  static const Color textPrimary = gray900;
-  static const Color textSecondary = gray600;
+  // Metin renkleri (Stitch Monochrome Minimalist tokenları)
+  static const Color textPrimary = charcoal;
+  static const Color textSecondary = Color(0xFF6B6B6B);
   static const Color textMuted = gray500;
   static const Color textDisabled = gray400;
   static const Color textInverse = white;
 
   // Çizgi, kenarlık ve girdi alanları
-  static const Color border = gray200;
+  static const Color border = Color(0xFFE0E0E0);
   static const Color borderStrong = gray400;
   static const Color borderFocused = charcoal;
-  static const Color divider = gray200;
-  static const Color inputFill = gray50;
+  static const Color divider = Color(0xFFE0E0E0);
+  static const Color inputFill = white;
   static const Color inputFillDisabled = gray100;
 
   // Avatar ve rozetler

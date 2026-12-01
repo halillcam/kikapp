@@ -66,9 +66,21 @@ abstract final class FirebaseConfig {
   }
 
   /// `.env` değerleri doluysa platforma uygun [FirebaseOptions] döndürür.
-  /// Boşsa `null` döner ve native config dosyaları (`google-services.json` vb.) kullanılır.
+  /// Boşsa ve yerel emülatör modu açıksa (`USE_FIREBASE_EMULATOR=true`)
+  /// yerel demo emülatör seçeneklerini döndürür; aksi halde `null` döner ve
+  /// native config dosyaları (`google-services.json` vb.) kullanılır.
   static FirebaseOptions? _buildOptionsFromEnv() {
-    if (!AppEnv.hasPlatformFirebaseConfig) return null;
+    if (!AppEnv.hasPlatformFirebaseConfig) {
+      if (AppEnv.useFirebaseEmulator) {
+        return const FirebaseOptions(
+          apiKey: 'demo-kikapp-api-key',
+          appId: '1:123456789000:android:kikappdemo0001',
+          messagingSenderId: '123456789000',
+          projectId: 'demo-kikapp',
+        );
+      }
+      return null;
+    }
 
     if (defaultTargetPlatform == TargetPlatform.android) {
       return FirebaseOptions(

@@ -131,43 +131,74 @@ abstract final class AppStyles {
         color: AppColors.textPrimary,
       ).copyWith(decoration: TextDecoration.underline);
 
-  // Kart ve kutu dekorasyonları
+  static TextStyle get sectionLabel => _base(
+        fontSize: AppFonts.labelSmall,
+        fontWeight: AppFonts.semiBold,
+        color: AppColors.textSecondary,
+        letterSpacing: 0.8,
+      );
+
+  // Kart ve kutu dekorasyonları (Stitch flat minimalism: sıfır gölge, 1px kenarlık)
   static BoxDecoration get cardDecoration => BoxDecoration(
         color: AppColors.surface,
-        borderRadius: AppPaddings.borderRadiusMd,
+        borderRadius: AppPaddings.borderRadiusLg,
         border: Border.all(
           color: AppColors.border,
           width: AppPaddings.borderWidth,
         ),
       );
 
-  static BoxDecoration get elevatedCardDecoration => BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppPaddings.borderRadiusMd,
-        border: Border.all(
-          color: AppColors.border,
-          width: AppPaddings.borderWidth,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadow,
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      );
+  static BoxDecoration get elevatedCardDecoration => cardDecoration;
 
   static BoxDecoration get subtleSurfaceDecoration => const BoxDecoration(
+        color: AppColors.surfaceLow,
+        borderRadius: AppPaddings.borderRadiusMd,
+      );
+
+  static BoxDecoration get infoBannerDecoration => BoxDecoration(
+        color: AppColors.surfaceLow,
+        borderRadius: AppPaddings.borderRadiusMd,
+        border: Border.all(
+          color: AppColors.border,
+          width: AppPaddings.borderWidth,
+        ),
+      );
+
+  static BoxDecoration get segmentedTrackDecoration => const BoxDecoration(
         color: AppColors.surfaceVariant,
         borderRadius: AppPaddings.borderRadiusMd,
+      );
+
+  static BoxDecoration get segmentedActiveDecoration => const BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: AppPaddings.borderRadiusSm,
+      );
+
+  static BoxDecoration get outlinedTagDecoration => BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppPaddings.borderRadiusXs,
+        border: Border.all(
+          color: AppColors.border,
+          width: AppPaddings.borderWidth,
+        ),
+      );
+
+  static BoxDecoration get filledTagDecoration => const BoxDecoration(
+        color: AppColors.surfaceVariant,
+        borderRadius: AppPaddings.borderRadiusXs,
       );
 
   static BoxDecoration get pillDecoration => BoxDecoration(
-        color: AppColors.surfaceVariant,
+        color: AppColors.surface,
         borderRadius: AppPaddings.borderRadiusFull,
         border: Border.all(
           color: AppColors.border,
           width: AppPaddings.borderWidth,
         ),
+      );
+
+  static BoxDecoration get selectedPillDecoration => const BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: AppPaddings.borderRadiusFull,
       );
 }
