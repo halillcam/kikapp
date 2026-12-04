@@ -627,4 +627,75 @@ abstract final class AppStrings {
       'Kampanyalar yayınlandığı andan itibaren tüm KİK kullanıcıları tarafından incelenebilir.';
   static const String campaignQuotaResetNote =
       'Aylık hakkın takvim ayı başında yenilenir.';
+
+  // Faz 6 — Özel Türkçe Takvim
+  static const String calendarTitleDefault = 'Tarih Seçin';
+  static const String calendarCancelButton = 'İptal';
+  static const String calendarSelectButton = 'Seç';
+  static const String calendarTodayButton = 'Bugün';
+  static const String calendarPreviousMonthTooltip = 'Önceki ay';
+  static const String calendarNextMonthTooltip = 'Sonraki ay';
+  static const String calendarPreviousYearsTooltip = 'Önceki yıllar';
+  static const String calendarNextYearsTooltip = 'Sonraki yıllar';
+  static const String calendarSelectMonthYearTooltip = 'Ay ve yıl seç';
+  static const List<String> calendarMonths = [
+    'Ocak',
+    'Şubat',
+    'Mart',
+    'Nisan',
+    'Mayıs',
+    'Haziran',
+    'Temmuz',
+    'Ağustos',
+    'Eylül',
+    'Ekim',
+    'Kasım',
+    'Aralık',
+  ];
+  static const List<String> calendarMonthsShort = [
+    'Oca',
+    'Şub',
+    'Mar',
+    'Nis',
+    'May',
+    'Haz',
+    'Tem',
+    'Ağu',
+    'Eyl',
+    'Eki',
+    'Kas',
+    'Ara',
+  ];
+  static const List<String> calendarWeekdaysShort = [
+    'Pzt',
+    'Sal',
+    'Çar',
+    'Per',
+    'Cum',
+    'Cmt',
+    'Paz',
+  ];
+
+  // Faz 6 — CV Deneyim Tarihleri
+  static const String cvStartDateLabel = 'Başlangıç Tarihi';
+  static const String cvEndDateLabel = 'Bitiş Tarihi';
+  static const String cvPickDateHint = 'Tarih seçin';
+  static const String cvCurrentlyWorkingLabel = 'Halen çalışıyorum';
+  static const String cvOngoingShort = 'Halen';
+  static const String cvEndDateBeforeStartError =
+      'Bitiş tarihi başlangıç tarihinden önce olamaz.';
+  static String cvLegacyDurationNote(String duration) =>
+      'Kayıtlı süre: $duration (Yeni tarih seçersen güncellenir)';
+
+  // Faz 6 — Koşullu Program/Paket Bilgisi (requiresSkills)
+  static const String jobRequiresSkillsTitle =
+      'Program / Paket Bilgisi İstensin';
+  static const String jobRequiresSkillsSubtitle =
+      'Adaylardan bu ilan için bildiği program/araç bilgisi beklenir.';
+  static const String jobRequiredSkillsLabel =
+      'Aranan Programlar / Paketler (Opsiyonel)';
+  static const String jobRequiredSkillsHint =
+      'Örn: Flutter, Excel, Logo, AutoCAD';
+  static const String jobRequiresSkillsBadge = 'Program / Paket Bilgisi Gerekli';
+  static const String jobRequiredSkillsSection = 'Aranan Programlar / Paketler';
 }

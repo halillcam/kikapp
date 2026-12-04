@@ -15,6 +15,7 @@ typedef JobsPage = ({
 /// `startAfterDocument` imleç yönetimi somut implementasyonda tutulur.
 abstract interface class JobsRepository {
   static const int defaultPageSize = 15;
+  static const int defaultDeltaLimit = 50;
 
   /// Yeni normal iş ilanı oluşturur (`tags = [profession, subProfession]`, `status = 'open'`).
   Future<JobPosting> createJob({
@@ -26,6 +27,8 @@ abstract interface class JobsRepository {
     required String profession,
     required String subProfession,
     required JobType jobType,
+    bool requiresSkills = false,
+    String requiredSkills = '',
   });
 
   /// Mevcut ilanın yalnızca düzenlenebilir alanlarını günceller.
@@ -38,6 +41,8 @@ abstract interface class JobsRepository {
     required String subtitle,
     required String description,
     required String salaryRange,
+    bool? requiresSkills,
+    String? requiredSkills,
     String? profession,
     String? subProfession,
     JobType? jobType,
@@ -54,12 +59,28 @@ abstract interface class JobsRepository {
     int limit = defaultPageSize,
   });
 
+  /// [since] zamanından sonra oluşturulan/güncellenen/kapatılan normal ilanları
+  /// (delta sync için `updatedAt > since`) getirir.
+  Future<List<JobPosting>> fetchFeedUpdates({
+    required List<String> interestKeys,
+    required DateTime since,
+    int limit = defaultDeltaLimit,
+  });
+
   /// İş verenin kendi normal ilanlarını opsiyonel çalışma tipi filtresiyle sayfalı getirir.
   Future<JobsPage> fetchEmployerJobs({
     required String ownerUid,
     JobType? jobType,
     Object? lastDoc,
     int limit = defaultPageSize,
+  });
+
+  /// İş verenin [since] zamanından sonra değişen kendi normal ilanlarını getirir.
+  Future<List<JobPosting>> fetchEmployerJobUpdates({
+    required String ownerUid,
+    JobType? jobType,
+    required DateTime since,
+    int limit = defaultDeltaLimit,
   });
 
   /// Belirtilen normal iş ilanını tek `get()` çağrısıyla getirir.

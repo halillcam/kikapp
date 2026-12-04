@@ -5,11 +5,15 @@ import '../../features/applications/presentation/pages/my_applications_page.dart
 import '../../features/auth/data/models/app_user.dart';
 import '../../features/campaigns/cubit/campaigns_cubit.dart';
 import '../../features/campaigns/presentation/pages/campaigns_page.dart';
+import '../../features/daily_jobs/cubit/daily_jobs_cubit.dart';
+import '../../features/jobs/cubit/jobs_cubit.dart';
+import '../../features/jobs/data/models/job_posting.dart';
 import '../../features/jobs/presentation/pages/jobs_feed_page.dart';
 import '../../features/notifications/cubit/notifications_cubit.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../constants/strings.dart';
+import '../services/jobs_local_cache.dart';
 import '../widgets/app_bottom_nav_bar.dart';
 
 /// İş Arayan 5 sekmeli ana kabuk ekranı (`IndexedStack`).
@@ -48,6 +52,24 @@ class _JobSeekerShellState extends State<JobSeekerShell> {
   void _selectTab(int index) {
     if (_currentIndex == index) return;
     setState(() => _currentIndex = index);
+
+    if (index == _jobsTabIndex) {
+      final expectedKeys = JobsLocalCache.normalizeKeys(
+        widget.user.interestKeys,
+      );
+      final jobsCubit = context.read<JobsCubit>();
+      final dailyCubit = context.read<DailyJobsCubit>();
+      if (!JobPosting.areTagsEqual(
+        jobsCubit.state.feedInterestKeys,
+        expectedKeys,
+      )) {
+        jobsCubit.loadFeed(interestKeys: expectedKeys);
+      }
+      final currentDailyKeys = dailyCubit.state.feedInterestKeys ?? const [];
+      if (!JobPosting.areTagsEqual(currentDailyKeys, expectedKeys)) {
+        dailyCubit.loadFeed(interestKeys: expectedKeys);
+      }
+    }
 
     if (index == _campaignsTabIndex) {
       final hasNew = context.read<CampaignsCubit>().state.hasNewCampaignsBadge;

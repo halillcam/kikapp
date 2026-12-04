@@ -51,7 +51,10 @@ void main() {
       );
 
       await tester.pumpWidget(
-        KikApp(dependencies: createFakeAppDependencies(auth: authRepo)),
+        KikApp(
+          dependencies: createFakeAppDependencies(auth: authRepo),
+          requireEmailVerification: true,
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -77,7 +80,10 @@ void main() {
       );
 
       await tester.pumpWidget(
-        KikApp(dependencies: createFakeAppDependencies(auth: authRepo)),
+        KikApp(
+          dependencies: createFakeAppDependencies(auth: authRepo),
+          requireEmailVerification: true,
+        ),
       );
       await tester.pumpAndSettle();
 

@@ -10,6 +10,9 @@ class _FakeDailyJobsRepository implements DailyJobsRepository {
   final List<DailyJob> jobs = [];
   int _nextId = 1;
   int fetchFeedCalls = 0;
+  int fetchFeedUpdatesCalls = 0;
+  int fetchEmployerCalls = 0;
+  int fetchEmployerUpdatesCalls = 0;
 
   @override
   Future<DailyJob> createDailyJob({
@@ -21,6 +24,8 @@ class _FakeDailyJobsRepository implements DailyJobsRepository {
     String location = '',
     String timeRange = '',
     List<String> requirements = const [],
+    bool requiresSkills = false,
+    String requiredSkills = '',
   }) async {
     final job = DailyJob(
       id: 'daily_${_nextId++}',
@@ -33,6 +38,8 @@ class _FakeDailyJobsRepository implements DailyJobsRepository {
       location: location.trim(),
       timeRange: timeRange.trim(),
       requirements: DailyJob.sanitizeRequirements(requirements),
+      requiresSkills: requiresSkills,
+      requiredSkills: requiresSkills ? requiredSkills.trim() : '',
       status: JobStatus.open,
       createdAt: DateTime.utc(2026, 11, 30, 12, _nextId),
       updatedAt: DateTime.utc(2026, 11, 30, 12, _nextId),
@@ -49,6 +56,8 @@ class _FakeDailyJobsRepository implements DailyJobsRepository {
     required String location,
     required String timeRange,
     required List<String> requirements,
+    bool? requiresSkills,
+    String? requiredSkills,
     String? profession,
     String? subProfession,
     List<String>? tags,
@@ -59,6 +68,8 @@ class _FakeDailyJobsRepository implements DailyJobsRepository {
       location: location.trim(),
       timeRange: timeRange.trim(),
       requirements: DailyJob.sanitizeRequirements(requirements),
+      requiresSkills: requiresSkills,
+      requiredSkills: requiredSkills,
       updatedAt: DateTime.utc(2026, 11, 30, 15, 0),
     );
     final index = jobs.indexWhere((j) => j.id == currentJob.id);
@@ -99,11 +110,29 @@ class _FakeDailyJobsRepository implements DailyJobsRepository {
   }
 
   @override
+  Future<List<DailyJob>> fetchFeedUpdates({
+    List<String>? interestKeys,
+    required DateTime since,
+    int limit = DailyJobsRepository.defaultDeltaLimit,
+  }) async {
+    fetchFeedUpdatesCalls += 1;
+    final keys = interestKeys ?? const <String>[];
+    return jobs.where((job) {
+      if (keys.isNotEmpty && !job.tags.any((tag) => keys.contains(tag))) {
+        return false;
+      }
+      final ts = job.updatedAt ?? job.createdAt;
+      return ts != null && ts.isAfter(since);
+    }).toList(growable: false);
+  }
+
+  @override
   Future<DailyJobsPage> fetchEmployerDailyJobs({
     required String ownerUid,
     Object? lastDoc,
     int limit = DailyJobsRepository.defaultPageSize,
   }) async {
+    fetchEmployerCalls += 1;
     final filtered =
         jobs.where((job) => job.ownerUid == ownerUid).toList(growable: false);
     final start = lastDoc is int ? lastDoc : 0;
@@ -114,6 +143,20 @@ class _FakeDailyJobsRepository implements DailyJobsRepository {
       lastDoc: nextCursor,
       hasMore: pageItems.length == limit && nextCursor < filtered.length,
     );
+  }
+
+  @override
+  Future<List<DailyJob>> fetchEmployerDailyJobUpdates({
+    required String ownerUid,
+    required DateTime since,
+    int limit = DailyJobsRepository.defaultDeltaLimit,
+  }) async {
+    fetchEmployerUpdatesCalls += 1;
+    return jobs.where((job) {
+      if (job.ownerUid != ownerUid) return false;
+      final ts = job.updatedAt ?? job.createdAt;
+      return ts != null && ts.isAfter(since);
+    }).toList(growable: false);
   }
 
   @override

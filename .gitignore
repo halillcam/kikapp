@@ -31,6 +31,10 @@ android/key.properties
 build/
 coverage/
 
+# Phase summaries (lokalde kalır, GitHub'a gönderilmez)
+*_summary.md
+*SUMMARY*.md
+
 # IDE & OS
 .idea/
 .vscode/

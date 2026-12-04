@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:kikapp/core/config/subscription_plans.dart';
+import 'package:kikapp/core/services/jobs_local_cache.dart';
 import 'package:kikapp/features/applications/data/models/applicant_snapshot.dart';
 import 'package:kikapp/features/applications/data/models/application_job_type.dart';
 import 'package:kikapp/features/applications/data/models/application_status.dart';
@@ -198,10 +199,17 @@ class FakeAuthRepository implements AuthRepository {
 }
 
 class FakeProfessionsRepository implements ProfessionsRepository {
-  FakeProfessionsRepository({ProfessionCatalog? catalog})
-      : catalog = catalog ?? ProfessionCatalog.fromFallback();
+  FakeProfessionsRepository({
+    ProfessionCatalog? catalog,
+    this.onSaved,
+  }) : catalog = catalog ?? ProfessionCatalog.fromFallback();
 
   final ProfessionCatalog catalog;
+  final void Function(
+    List<String> professions,
+    List<String> subProfessions,
+    List<String> interestKeys,
+  )? onSaved;
   List<String> savedProfessions = [];
   List<String> savedSubProfessions = [];
   List<String> savedInterestKeys = [];
@@ -220,6 +228,7 @@ class FakeProfessionsRepository implements ProfessionsRepository {
     savedProfessions = professions;
     savedSubProfessions = subProfessions;
     savedInterestKeys = interestKeys;
+    onSaved?.call(professions, subProfessions, interestKeys);
   }
 }
 
@@ -361,6 +370,10 @@ class FakeJobsRepository implements JobsRepository {
 
   final List<JobPosting> jobs;
   int _nextId = 1;
+  int fetchFeedCalls = 0;
+  int fetchFeedUpdatesCalls = 0;
+  int fetchEmployerJobsCalls = 0;
+  int fetchEmployerJobUpdatesCalls = 0;
 
   @override
   Future<JobPosting> createJob({
@@ -372,7 +385,10 @@ class FakeJobsRepository implements JobsRepository {
     required String profession,
     required String subProfession,
     required JobType jobType,
+    bool requiresSkills = false,
+    String requiredSkills = '',
   }) async {
+    final now = DateTime.now();
     final created = JobPosting(
       id: 'job-new-${_nextId++}',
       ownerUid: ownerUid,
@@ -384,7 +400,10 @@ class FakeJobsRepository implements JobsRepository {
       subProfession: subProfession,
       tags: JobPosting.buildTags(profession, subProfession),
       jobType: jobType,
-      createdAt: DateTime(2026, 12, 1),
+      requiresSkills: requiresSkills,
+      requiredSkills: requiresSkills ? requiredSkills.trim() : '',
+      createdAt: now,
+      updatedAt: now,
     );
     jobs.insert(0, created);
     return created;
@@ -397,6 +416,7 @@ class FakeJobsRepository implements JobsRepository {
     Object? lastDoc,
     int limit = JobsRepository.defaultPageSize,
   }) async {
+    fetchEmployerJobsCalls++;
     final filtered = jobs.where((job) {
       if (job.ownerUid != ownerUid) return false;
       if (jobType != null && job.jobType != jobType) return false;
@@ -406,12 +426,57 @@ class FakeJobsRepository implements JobsRepository {
   }
 
   @override
+  Future<List<JobPosting>> fetchEmployerJobUpdates({
+    required String ownerUid,
+    JobType? jobType,
+    required DateTime since,
+    int limit = JobsRepository.defaultDeltaLimit,
+  }) async {
+    fetchEmployerJobUpdatesCalls++;
+    return jobs.where((job) {
+      if (job.ownerUid != ownerUid) return false;
+      if (jobType != null && job.jobType != jobType) return false;
+      final ts = job.updatedAt ?? job.createdAt;
+      return ts != null && ts.isAfter(since);
+    }).toList(growable: false);
+  }
+
+  @override
   Future<JobsPage> fetchFeed({
     required List<String> interestKeys,
     Object? lastDoc,
     int limit = JobsRepository.defaultPageSize,
   }) async {
-    return (items: jobs, lastDoc: null, hasMore: false);
+    fetchFeedCalls++;
+    final cleaned = interestKeys
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+    final filtered = cleaned.isEmpty
+        ? const <JobPosting>[]
+        : jobs
+            .where((job) => job.isOpen && job.tags.any(cleaned.contains))
+            .toList(growable: false);
+    return (items: filtered, lastDoc: null, hasMore: false);
+  }
+
+  @override
+  Future<List<JobPosting>> fetchFeedUpdates({
+    required List<String> interestKeys,
+    required DateTime since,
+    int limit = JobsRepository.defaultDeltaLimit,
+  }) async {
+    fetchFeedUpdatesCalls++;
+    final cleaned = interestKeys
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+    if (cleaned.isEmpty) return const [];
+    return jobs.where((job) {
+      if (!job.tags.any(cleaned.contains)) return false;
+      final ts = job.updatedAt ?? job.createdAt;
+      return ts != null && ts.isAfter(since);
+    }).toList(growable: false);
   }
 
   @override
@@ -426,7 +491,10 @@ class FakeJobsRepository implements JobsRepository {
   Future<void> setJobStatus(String jobId, JobStatus status) async {
     final index = jobs.indexWhere((job) => job.id == jobId);
     if (index >= 0) {
-      jobs[index] = jobs[index].copyWithEditable(status: status);
+      jobs[index] = jobs[index].copyWithEditable(
+        status: status,
+        updatedAt: DateTime.now(),
+      );
     }
   }
 
@@ -437,6 +505,8 @@ class FakeJobsRepository implements JobsRepository {
     required String subtitle,
     required String description,
     required String salaryRange,
+    bool? requiresSkills,
+    String? requiredSkills,
     String? profession,
     String? subProfession,
     JobType? jobType,
@@ -447,6 +517,9 @@ class FakeJobsRepository implements JobsRepository {
       subtitle: subtitle,
       description: description,
       salaryRange: salaryRange,
+      requiresSkills: requiresSkills,
+      requiredSkills: requiredSkills,
+      updatedAt: DateTime.now(),
     );
     final index = jobs.indexWhere((job) => job.id == currentJob.id);
     if (index >= 0) {
@@ -462,6 +535,10 @@ class FakeDailyJobsRepository implements DailyJobsRepository {
 
   final List<DailyJob> jobs;
   int _nextId = 1;
+  int fetchFeedCalls = 0;
+  int fetchFeedUpdatesCalls = 0;
+  int fetchEmployerCalls = 0;
+  int fetchEmployerUpdatesCalls = 0;
 
   @override
   Future<DailyJob> createDailyJob({
@@ -473,7 +550,10 @@ class FakeDailyJobsRepository implements DailyJobsRepository {
     String location = '',
     String timeRange = '',
     List<String> requirements = const [],
+    bool requiresSkills = false,
+    String requiredSkills = '',
   }) async {
+    final now = DateTime.now();
     final created = DailyJob(
       id: 'daily-new-${_nextId++}',
       ownerUid: ownerUid,
@@ -485,7 +565,10 @@ class FakeDailyJobsRepository implements DailyJobsRepository {
       location: location,
       timeRange: timeRange,
       requirements: requirements,
-      createdAt: DateTime(2026, 12, 1),
+      requiresSkills: requiresSkills,
+      requiredSkills: requiresSkills ? requiredSkills.trim() : '',
+      createdAt: now,
+      updatedAt: now,
     );
     jobs.insert(0, created);
     return created;
@@ -497,10 +580,25 @@ class FakeDailyJobsRepository implements DailyJobsRepository {
     Object? lastDoc,
     int limit = DailyJobsRepository.defaultPageSize,
   }) async {
+    fetchEmployerCalls++;
     final filtered = jobs
         .where((job) => job.ownerUid == ownerUid)
         .toList(growable: false);
     return (items: filtered, lastDoc: null, hasMore: false);
+  }
+
+  @override
+  Future<List<DailyJob>> fetchEmployerDailyJobUpdates({
+    required String ownerUid,
+    required DateTime since,
+    int limit = DailyJobsRepository.defaultDeltaLimit,
+  }) async {
+    fetchEmployerUpdatesCalls++;
+    return jobs.where((job) {
+      if (job.ownerUid != ownerUid) return false;
+      final ts = job.updatedAt ?? job.createdAt;
+      return ts != null && ts.isAfter(since);
+    }).toList(growable: false);
   }
 
   @override
@@ -509,7 +607,35 @@ class FakeDailyJobsRepository implements DailyJobsRepository {
     Object? lastDoc,
     int limit = DailyJobsRepository.defaultPageSize,
   }) async {
-    return (items: jobs, lastDoc: null, hasMore: false);
+    fetchFeedCalls++;
+    final cleaned = (interestKeys ?? const <String>[])
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+    final filtered = jobs.where((job) {
+      if (!job.isOpen) return false;
+      if (cleaned.isEmpty) return true;
+      return job.tags.any(cleaned.contains);
+    }).toList(growable: false);
+    return (items: filtered, lastDoc: null, hasMore: false);
+  }
+
+  @override
+  Future<List<DailyJob>> fetchFeedUpdates({
+    List<String>? interestKeys,
+    required DateTime since,
+    int limit = DailyJobsRepository.defaultDeltaLimit,
+  }) async {
+    fetchFeedUpdatesCalls++;
+    final cleaned = (interestKeys ?? const <String>[])
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+    return jobs.where((job) {
+      if (cleaned.isNotEmpty && !job.tags.any(cleaned.contains)) return false;
+      final ts = job.updatedAt ?? job.createdAt;
+      return ts != null && ts.isAfter(since);
+    }).toList(growable: false);
   }
 
   @override
@@ -524,7 +650,10 @@ class FakeDailyJobsRepository implements DailyJobsRepository {
   Future<void> setDailyJobStatus(String jobId, JobStatus status) async {
     final index = jobs.indexWhere((job) => job.id == jobId);
     if (index >= 0) {
-      jobs[index] = jobs[index].copyWithEditable(status: status);
+      jobs[index] = jobs[index].copyWithEditable(
+        status: status,
+        updatedAt: DateTime.now(),
+      );
     }
   }
 
@@ -536,6 +665,8 @@ class FakeDailyJobsRepository implements DailyJobsRepository {
     required String location,
     required String timeRange,
     required List<String> requirements,
+    bool? requiresSkills,
+    String? requiredSkills,
     String? profession,
     String? subProfession,
     List<String>? tags,
@@ -546,6 +677,9 @@ class FakeDailyJobsRepository implements DailyJobsRepository {
       location: location,
       timeRange: timeRange,
       requirements: requirements,
+      requiresSkills: requiresSkills,
+      requiredSkills: requiredSkills,
+      updatedAt: DateTime.now(),
     );
     final index = jobs.indexWhere((job) => job.id == currentJob.id);
     if (index >= 0) {
@@ -850,6 +984,7 @@ AppDependencies createFakeAppDependencies({
   FakeCampaignsRepository? campaigns,
   FakeEmployersRepository? employers,
   FakeReportsRepository? reports,
+  JobsLocalCache? jobsLocalCache,
 }) {
   return AppDependencies(
     authRepository: auth ?? FakeAuthRepository(),
@@ -864,5 +999,6 @@ AppDependencies createFakeAppDependencies({
     campaignsRepository: campaigns ?? FakeCampaignsRepository(),
     employersRepository: employers ?? FakeEmployersRepository(),
     reportsRepository: reports ?? FakeReportsRepository(),
+    jobsLocalCache: jobsLocalCache ?? InMemoryJobsLocalCache(),
   );
 }

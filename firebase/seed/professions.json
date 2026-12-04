@@ -1,9 +1,10 @@
 {
-  "version": 1,
+  "version": 2,
   "items": [
     {
       "id": "yazilim_gelistirici",
       "name": "Yazılım Geliştirici",
+      "requiresSkills": true,
       "subs": [
         { "id": "yazilim_gelistirici.mobil", "name": "Mobil Uygulama Geliştirici" },
         { "id": "yazilim_gelistirici.web", "name": "Web Geliştirici" },
@@ -15,6 +16,7 @@
     {
       "id": "su_tesisatcisi",
       "name": "Su Tesisatçısı",
+      "requiresSkills": false,
       "subs": [
         { "id": "su_tesisatcisi.sihhi_tesisat", "name": "Sıhhi Tesisat" },
         { "id": "su_tesisatcisi.dogalgaz_kombi", "name": "Doğalgaz ve Kombi" },
@@ -25,6 +27,7 @@
     {
       "id": "boyaci",
       "name": "Boyacı ve Badana",
+      "requiresSkills": false,
       "subs": [
         { "id": "boyaci.ic_cephe", "name": "İç Cephe Boya" },
         { "id": "boyaci.dis_cephe", "name": "Dış Cephe Boya" },
@@ -36,6 +39,7 @@
     {
       "id": "elektrikci",
       "name": "Elektrikçi",
+      "requiresSkills": false,
       "subs": [
         { "id": "elektrikci.ev_tesisat", "name": "Ev ve Bina Tesisatı" },
         { "id": "elektrikci.ariza_bakim", "name": "Arıza ve Bakım" },
@@ -47,6 +51,7 @@
     {
       "id": "kurye_lojistik",
       "name": "Kurye ve Lojistik",
+      "requiresSkills": false,
       "subs": [
         { "id": "kurye_lojistik.moto_kurye", "name": "Moto Kurye" },
         { "id": "kurye_lojistik.aracli_kurye", "name": "Araçlı Kurye" },
@@ -58,6 +63,7 @@
     {
       "id": "yeme_icme_servis",
       "name": "Yeme İçme ve Servis",
+      "requiresSkills": false,
       "subs": [
         { "id": "yeme_icme_servis.garson", "name": "Garson / Komi" },
         { "id": "yeme_icme_servis.barista", "name": "Barista" },
@@ -69,6 +75,7 @@
     {
       "id": "satis_perakende",
       "name": "Satış ve Perakende",
+      "requiresSkills": false,
       "subs": [
         { "id": "satis_perakende.magaza_satis", "name": "Mağaza Satış Danışmanı" },
         { "id": "satis_perakende.kasiyer", "name": "Kasiyer" },
@@ -80,6 +87,7 @@
     {
       "id": "temizlik_bakim",
       "name": "Temizlik ve Bakım",
+      "requiresSkills": false,
       "subs": [
         { "id": "temizlik_bakim.ev_temizligi", "name": "Ev Temizliği" },
         { "id": "temizlik_bakim.ofis_temizligi", "name": "Ofis ve İş Yeri Temizliği" },
@@ -91,6 +99,7 @@
     {
       "id": "insaat_tadilat",
       "name": "İnşaat ve Tadilat",
+      "requiresSkills": false,
       "subs": [
         { "id": "insaat_tadilat.seramik_fayans", "name": "Seramik ve Fayans Ustası" },
         { "id": "insaat_tadilat.marangoz_mobilya", "name": "Marangoz ve Mobilya Montaj" },
@@ -102,6 +111,7 @@
     {
       "id": "ofis_idari",
       "name": "Ofis ve İdari İşler",
+      "requiresSkills": true,
       "subs": [
         { "id": "ofis_idari.on_muhasebe", "name": "Ön Muhasebe" },
         { "id": "ofis_idari.sekreter_resepsiyon", "name": "Sekreter ve Resepsiyon" },

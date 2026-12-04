@@ -238,6 +238,13 @@ class CvCubit extends Cubit<CvState> {
         fieldName: AppStrings.cvCompanyLabel,
       );
       if (companyError != null) return companyError;
+
+      if (exp.startDate != null &&
+          !exp.isCurrent &&
+          exp.endDate != null &&
+          exp.endDate!.isBefore(exp.startDate!)) {
+        return AppStrings.cvEndDateBeforeStartError;
+      }
     }
 
     return null;

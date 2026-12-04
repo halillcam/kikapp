@@ -44,7 +44,8 @@ class NotificationTile extends StatelessWidget {
                   width: AppPaddings.badgeDotSize,
                   height: AppPaddings.badgeDotSize,
                   decoration: BoxDecoration(
-                    color: isUnread ? AppColors.badgeDot : Colors.transparent,
+                    color:
+                        isUnread ? AppColors.badgeDot : AppColors.transparent,
                     shape: BoxShape.circle,
                   ),
                 ),

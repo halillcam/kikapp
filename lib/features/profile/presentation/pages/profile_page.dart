@@ -10,10 +10,14 @@ import '../../../../core/widgets/account_security_card.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/initials_avatar.dart';
 import '../../../../core/widgets/profile_card.dart';
+import '../../../auth/cubit/auth_cubit.dart';
+import '../../../auth/cubit/auth_state.dart';
 import '../../../auth/data/models/app_user.dart';
 import '../../../cv/cubit/cv_cubit.dart';
 import '../../../cv/cubit/cv_state.dart';
 import '../../../cv/presentation/pages/cv_form_page.dart';
+import '../../../daily_jobs/cubit/daily_jobs_cubit.dart';
+import '../../../jobs/cubit/jobs_cubit.dart';
 import '../../../professions/cubit/professions_cubit.dart';
 import '../../../professions/cubit/professions_state.dart';
 import '../../../professions/data/models/profession_catalog.dart';
@@ -82,7 +86,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _openProfessionEditor() async {
-    await Navigator.of(context).push(
+    final updated = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => ProfessionSelectionPage(
           uid: widget.user.uid,
@@ -92,6 +96,20 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
     );
+    if (updated == true && mounted) {
+      final authState = context.read<AuthCubit>().state;
+      final latestKeys = authState is AuthAuthenticatedJobSeeker
+          ? authState.user.interestKeys
+          : widget.user.interestKeys;
+      context.read<JobsCubit>().loadFeed(
+            interestKeys: latestKeys,
+            refresh: true,
+          );
+      context.read<DailyJobsCubit>().loadFeed(
+            interestKeys: latestKeys,
+            refresh: true,
+          );
+    }
   }
 
   Future<void> _openCvForm() async {

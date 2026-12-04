@@ -83,6 +83,14 @@ service cloud.firestore {
           || request.resource.data.jobType == resource.data.jobType);
     }
 
+    // İlanlarda opsiyonel requiresSkills (bool) ve requiredSkills (string) tip kontrolü.
+    function validJobSkillsFields(data) {
+      return (!('requiresSkills' in data) || data.requiresSkills is bool)
+        && (!('requiredSkills' in data)
+          || data.requiredSkills == null
+          || data.requiredSkills is string);
+    }
+
     // Kullanıcı profilinde meslek (max 2) ve interestKeys (max 30) sınırları.
     function validUserPreferenceBounds(data) {
       return (!('professions' in data)
@@ -189,12 +197,14 @@ service cloud.firestore {
         && request.resource.data.ownerUid == uid()
         && request.resource.data.jobType in ['partTime', 'fullTime']
         && request.resource.data.status == 'open'
-        && isValidJobTags(request.resource.data);
+        && isValidJobTags(request.resource.data)
+        && validJobSkillsFields(request.resource.data);
 
       allow update: if isEmployer()
         && resource.data.ownerUid == uid()
         && request.resource.data.ownerUid == resource.data.ownerUid
         && jobCategoryFieldsUnchanged()
+        && validJobSkillsFields(request.resource.data)
         && request.resource.data.status in ['open', 'closed']
         && (request.resource.data.status == 'closed' || isSubscribedEmployer());
 
@@ -214,6 +224,7 @@ service cloud.firestore {
         && 'dailyBudget' in request.resource.data
         && request.resource.data.dailyBudget != null
         && isValidJobTags(request.resource.data)
+        && validJobSkillsFields(request.resource.data)
         && (!('requirements' in request.resource.data)
           || request.resource.data.requirements is list);
 
@@ -221,6 +232,7 @@ service cloud.firestore {
         && resource.data.ownerUid == uid()
         && request.resource.data.ownerUid == resource.data.ownerUid
         && jobCategoryFieldsUnchanged()
+        && validJobSkillsFields(request.resource.data)
         && request.resource.data.status in ['open', 'closed']
         && (request.resource.data.status == 'closed' || isSubscribedEmployer());
 

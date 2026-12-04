@@ -31,6 +31,8 @@ class FirestoreJobsRepository implements JobsRepository {
     required String profession,
     required String subProfession,
     required JobType jobType,
+    bool requiresSkills = false,
+    String requiredSkills = '',
   }) async {
     final validationError = JobPosting.validateCreate(
       ownerUid: ownerUid,
@@ -47,6 +49,8 @@ class FirestoreJobsRepository implements JobsRepository {
     final now = DateTime.now();
     final trimmedProfession = profession.trim();
     final trimmedSubProfession = subProfession.trim();
+    final normalizedRequiredSkills =
+        requiresSkills ? requiredSkills.trim() : '';
     final job = JobPosting(
       id: docRef.id,
       ownerUid: ownerUid.trim(),
@@ -58,6 +62,8 @@ class FirestoreJobsRepository implements JobsRepository {
       subProfession: trimmedSubProfession,
       tags: JobPosting.buildTags(trimmedProfession, trimmedSubProfession),
       jobType: jobType,
+      requiresSkills: requiresSkills,
+      requiredSkills: normalizedRequiredSkills,
       status: JobStatus.open,
       createdAt: now,
       updatedAt: now,
@@ -75,6 +81,8 @@ class FirestoreJobsRepository implements JobsRepository {
     required String subtitle,
     required String description,
     required String salaryRange,
+    bool? requiresSkills,
+    String? requiredSkills,
     String? profession,
     String? subProfession,
     JobType? jobType,
@@ -101,12 +109,18 @@ class FirestoreJobsRepository implements JobsRepository {
     final trimmedSubtitle = subtitle.trim();
     final trimmedDescription = description.trim();
     final trimmedSalary = salaryRange.trim();
+    final nextRequiresSkills = requiresSkills ?? currentJob.requiresSkills;
+    final nextRequiredSkills = nextRequiresSkills
+        ? (requiredSkills ?? currentJob.requiredSkills).trim()
+        : '';
 
     await _jobsRef.doc(currentJob.id).update({
       'title': trimmedTitle,
       'subtitle': trimmedSubtitle,
       'description': trimmedDescription,
       'salaryRange': trimmedSalary,
+      'requiresSkills': nextRequiresSkills,
+      'requiredSkills': nextRequiredSkills,
       'updatedAt': now,
     });
 
@@ -115,6 +129,8 @@ class FirestoreJobsRepository implements JobsRepository {
       subtitle: trimmedSubtitle,
       description: trimmedDescription,
       salaryRange: trimmedSalary,
+      requiresSkills: nextRequiresSkills,
+      requiredSkills: nextRequiredSkills,
       updatedAt: now,
     );
   }
@@ -161,6 +177,35 @@ class FirestoreJobsRepository implements JobsRepository {
   }
 
   @override
+  Future<List<JobPosting>> fetchFeedUpdates({
+    required List<String> interestKeys,
+    required DateTime since,
+    int limit = JobsRepository.defaultDeltaLimit,
+  }) async {
+    final cleanedKeys = interestKeys
+        .map((key) => key.trim())
+        .where((key) => key.isNotEmpty)
+        .toSet()
+        .take(30)
+        .toList(growable: false);
+    if (cleanedKeys.isEmpty) return const [];
+
+    final effectiveLimit =
+        limit <= 0 ? JobsRepository.defaultDeltaLimit : limit;
+    // Kapatılan ilanların da iş arayan cache'inden düşebilmesi için status filtresi konmaz.
+    final snapshot = await _jobsRef
+        .where('tags', arrayContainsAny: cleanedKeys)
+        .where('updatedAt', isGreaterThan: Timestamp.fromDate(since))
+        .orderBy('updatedAt', descending: false)
+        .limit(effectiveLimit)
+        .get();
+
+    return snapshot.docs
+        .map((doc) => JobPosting.fromMap(doc.data(), id: doc.id))
+        .toList(growable: false);
+  }
+
+  @override
   Future<JobsPage> fetchEmployerJobs({
     required String ownerUid,
     JobType? jobType,
@@ -186,6 +231,36 @@ class FirestoreJobsRepository implements JobsRepository {
     query = query.orderBy('createdAt', descending: true);
 
     return _runPagedQuery(query, lastDoc: lastDoc, limit: limit);
+  }
+
+  @override
+  Future<List<JobPosting>> fetchEmployerJobUpdates({
+    required String ownerUid,
+    JobType? jobType,
+    required DateTime since,
+    int limit = JobsRepository.defaultDeltaLimit,
+  }) async {
+    final trimmedOwner = ownerUid.trim();
+    if (trimmedOwner.isEmpty) return const [];
+
+    final effectiveLimit =
+        limit <= 0 ? JobsRepository.defaultDeltaLimit : limit;
+    Query<Map<String, dynamic>> query = _jobsRef.where(
+      'ownerUid',
+      isEqualTo: trimmedOwner,
+    );
+    if (jobType != null) {
+      query = query.where('jobType', isEqualTo: jobType.value);
+    }
+    final snapshot = await query
+        .where('updatedAt', isGreaterThan: Timestamp.fromDate(since))
+        .orderBy('updatedAt', descending: false)
+        .limit(effectiveLimit)
+        .get();
+
+    return snapshot.docs
+        .map((doc) => JobPosting.fromMap(doc.data(), id: doc.id))
+        .toList(growable: false);
   }
 
   @override

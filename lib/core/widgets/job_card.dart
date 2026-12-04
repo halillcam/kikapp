@@ -102,6 +102,17 @@ class JobCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (job.requiresSkills)
+                    Container(
+                      padding: AppPaddings.chip,
+                      decoration: AppStyles.outlinedTagDecoration,
+                      child: Text(
+                        AppStrings.jobRequiresSkillsBadge,
+                        style: AppStyles.labelMedium.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
                 ],
               ),
               if (hasApplied) ...[

@@ -24,6 +24,8 @@ class JobPosting extends Equatable {
     required this.subProfession,
     required this.tags,
     required this.jobType,
+    this.requiresSkills = false,
+    this.requiredSkills = '',
     this.status = JobStatus.open,
     this.createdAt,
     this.updatedAt,
@@ -39,6 +41,8 @@ class JobPosting extends Equatable {
   final String subProfession;
   final List<String> tags;
   final JobType jobType;
+  final bool requiresSkills;
+  final String requiredSkills;
   final JobStatus status;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -134,6 +138,8 @@ class JobPosting extends Equatable {
           : parsedTags,
       jobType: JobType.tryFromValue(map['jobType'] as String?) ??
           JobType.fullTime,
+      requiresSkills: map['requiresSkills'] == true,
+      requiredSkills: (map['requiredSkills'] as String? ?? '').trim(),
       status: JobStatus.tryFromValue(map['status'] as String?) ??
           JobStatus.open,
       createdAt: parseModelDateTime(map['createdAt']),
@@ -153,9 +159,20 @@ class JobPosting extends Equatable {
       'subProfession': subProfession.trim(),
       'tags': List<String>.from(tags),
       'jobType': jobType.value,
+      'requiresSkills': requiresSkills,
+      'requiredSkills': requiresSkills ? requiredSkills.trim() : '',
       'status': status.value,
       'createdAt': createdAt,
       'updatedAt': updatedAt,
+    };
+  }
+
+  /// Lokal JSON cache için tarih alanları ISO-8601 metnine çevrilmiş harita üretir.
+  Map<String, dynamic> toJsonMap() {
+    return {
+      ...toMap(),
+      'createdAt': createdAt?.toUtc().toIso8601String(),
+      'updatedAt': updatedAt?.toUtc().toIso8601String(),
     };
   }
 
@@ -165,9 +182,12 @@ class JobPosting extends Equatable {
     String? subtitle,
     String? description,
     String? salaryRange,
+    bool? requiresSkills,
+    String? requiredSkills,
     JobStatus? status,
     Object? updatedAt = _jobUnset,
   }) {
+    final nextRequiresSkills = requiresSkills ?? this.requiresSkills;
     return JobPosting(
       id: id,
       ownerUid: ownerUid,
@@ -179,6 +199,10 @@ class JobPosting extends Equatable {
       subProfession: subProfession,
       tags: tags,
       jobType: jobType,
+      requiresSkills: nextRequiresSkills,
+      requiredSkills: nextRequiresSkills
+          ? (requiredSkills ?? this.requiredSkills)
+          : '',
       status: status ?? this.status,
       createdAt: createdAt,
       updatedAt: identical(updatedAt, _jobUnset)
@@ -198,10 +222,13 @@ class JobPosting extends Equatable {
     String? subProfession,
     List<String>? tags,
     JobType? jobType,
+    bool? requiresSkills,
+    String? requiredSkills,
     JobStatus? status,
     Object? createdAt = _jobUnset,
     Object? updatedAt = _jobUnset,
   }) {
+    final nextRequiresSkills = requiresSkills ?? this.requiresSkills;
     return JobPosting(
       id: id ?? this.id,
       ownerUid: ownerUid ?? this.ownerUid,
@@ -213,6 +240,10 @@ class JobPosting extends Equatable {
       subProfession: subProfession ?? this.subProfession,
       tags: tags ?? this.tags,
       jobType: jobType ?? this.jobType,
+      requiresSkills: nextRequiresSkills,
+      requiredSkills: nextRequiresSkills
+          ? (requiredSkills ?? this.requiredSkills)
+          : '',
       status: status ?? this.status,
       createdAt: identical(createdAt, _jobUnset)
           ? this.createdAt
@@ -244,6 +275,8 @@ class JobPosting extends Equatable {
         subProfession,
         tags,
         jobType,
+        requiresSkills,
+        requiredSkills,
         status,
         createdAt,
         updatedAt,

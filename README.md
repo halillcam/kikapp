@@ -23,5 +23,7 @@
 
 > Gizli dosyalar (`.env`, `google-services.json`, `GoogleService-Info.plist`, `firebase_options.dart`, keystore dosyaları) `.gitignore` ile korunur; repoya eklenmez.
 
-## Yol Haritası
-Detaylı 6 fazlık geliştirme planı ve kurallar: [ROADMAP.md](ROADMAP.md)
+## Dokümantasyon
+- Teknik mimari, veri modelleri ve cache yapısı: [docs/TECHNICAL_DOCUMENT.md](docs/TECHNICAL_DOCUMENT.md)
+- Müşteri Firebase geçiş rehberi: [docs/CLIENT_HANDOVER.md](docs/CLIENT_HANDOVER.md)
+- 6 fazlık geliştirme planı: [ROADMAP.md](ROADMAP.md)

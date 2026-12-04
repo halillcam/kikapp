@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/paddings.dart';
 import '../../../../core/constants/strings.dart';
 import '../../../../core/constants/styles.dart';
+import '../../../../core/services/jobs_local_cache.dart';
 import '../../../../core/widgets/daily_job_card.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/error_view.dart';
@@ -11,6 +12,8 @@ import '../../../../core/widgets/job_card.dart';
 import '../../../../core/widgets/loading_view.dart';
 import '../../../../core/widgets/segmented_tab_bar.dart';
 import '../../../applications/cubit/applications_cubit.dart';
+import '../../../auth/cubit/auth_cubit.dart';
+import '../../../auth/cubit/auth_state.dart';
 import '../../../auth/data/models/app_user.dart';
 import '../../../daily_jobs/cubit/daily_jobs_cubit.dart';
 import '../../../daily_jobs/cubit/daily_jobs_state.dart';
@@ -21,6 +24,7 @@ import '../../../professions/data/models/profession_catalog.dart';
 import '../../../professions/presentation/pages/profession_selection_page.dart';
 import '../../cubit/jobs_cubit.dart';
 import '../../cubit/jobs_state.dart';
+import '../../data/models/job_posting.dart';
 import 'job_detail_page.dart';
 
 /// İş Arayan "İlanlar" sekmesi (Ekran 7 Normal İlanlar + Ekran 12 Günlük İşler).
@@ -52,13 +56,17 @@ class _JobsFeedPageState extends State<JobsFeedPage> {
   @override
   void didUpdateWidget(covariant JobsFeedPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.currentUser.interestKeys != widget.currentUser.interestKeys) {
+    final oldKeys =
+        JobsLocalCache.normalizeKeys(oldWidget.currentUser.interestKeys);
+    final newKeys =
+        JobsLocalCache.normalizeKeys(widget.currentUser.interestKeys);
+    if (!JobPosting.areTagsEqual(oldKeys, newKeys)) {
       context.read<JobsCubit>().loadFeed(
-            interestKeys: widget.currentUser.interestKeys,
+            interestKeys: newKeys,
             refresh: true,
           );
       context.read<DailyJobsCubit>().loadFeed(
-            interestKeys: widget.currentUser.interestKeys,
+            interestKeys: newKeys,
             refresh: true,
           );
     }
@@ -96,8 +104,18 @@ class _JobsFeedPageState extends State<JobsFeedPage> {
       ),
     );
     if (updated == true && mounted) {
-      context.read<JobsCubit>().refreshFeed();
-      context.read<DailyJobsCubit>().refreshFeed();
+      final authState = context.read<AuthCubit>().state;
+      final latestKeys = authState is AuthAuthenticatedJobSeeker
+          ? authState.user.interestKeys
+          : widget.currentUser.interestKeys;
+      context.read<JobsCubit>().loadFeed(
+            interestKeys: latestKeys,
+            refresh: true,
+          );
+      context.read<DailyJobsCubit>().loadFeed(
+            interestKeys: latestKeys,
+            refresh: true,
+          );
     }
   }
 

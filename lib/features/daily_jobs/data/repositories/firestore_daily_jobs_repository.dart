@@ -30,6 +30,8 @@ class FirestoreDailyJobsRepository implements DailyJobsRepository {
     String location = '',
     String timeRange = '',
     List<String> requirements = const [],
+    bool requiresSkills = false,
+    String requiredSkills = '',
   }) async {
     final validationError = DailyJob.validateCreate(
       ownerUid: ownerUid,
@@ -46,6 +48,8 @@ class FirestoreDailyJobsRepository implements DailyJobsRepository {
     final now = DateTime.now();
     final trimmedProfession = profession.trim();
     final trimmedSubProfession = subProfession.trim();
+    final normalizedRequiredSkills =
+        requiresSkills ? requiredSkills.trim() : '';
     final job = DailyJob(
       id: docRef.id,
       ownerUid: ownerUid.trim(),
@@ -57,6 +61,8 @@ class FirestoreDailyJobsRepository implements DailyJobsRepository {
       location: location.trim(),
       timeRange: timeRange.trim(),
       requirements: DailyJob.sanitizeRequirements(requirements),
+      requiresSkills: requiresSkills,
+      requiredSkills: normalizedRequiredSkills,
       status: JobStatus.open,
       createdAt: now,
       updatedAt: now,
@@ -75,6 +81,8 @@ class FirestoreDailyJobsRepository implements DailyJobsRepository {
     required String location,
     required String timeRange,
     required List<String> requirements,
+    bool? requiresSkills,
+    String? requiredSkills,
     String? profession,
     String? subProfession,
     List<String>? tags,
@@ -99,6 +107,10 @@ class FirestoreDailyJobsRepository implements DailyJobsRepository {
     final trimmedLocation = location.trim();
     final trimmedTimeRange = timeRange.trim();
     final sanitizedReqs = DailyJob.sanitizeRequirements(requirements);
+    final nextRequiresSkills = requiresSkills ?? currentJob.requiresSkills;
+    final nextRequiredSkills = nextRequiresSkills
+        ? (requiredSkills ?? currentJob.requiredSkills).trim()
+        : '';
 
     await _dailyJobsRef.doc(currentJob.id).update({
       'title': trimmedTitle,
@@ -106,6 +118,8 @@ class FirestoreDailyJobsRepository implements DailyJobsRepository {
       'location': trimmedLocation,
       'timeRange': trimmedTimeRange,
       'requirements': sanitizedReqs,
+      'requiresSkills': nextRequiresSkills,
+      'requiredSkills': nextRequiredSkills,
       'updatedAt': now,
     });
 
@@ -115,6 +129,8 @@ class FirestoreDailyJobsRepository implements DailyJobsRepository {
       location: trimmedLocation,
       timeRange: trimmedTimeRange,
       requirements: sanitizedReqs,
+      requiresSkills: nextRequiresSkills,
+      requiredSkills: nextRequiredSkills,
       updatedAt: now,
     );
   }
@@ -156,6 +172,37 @@ class FirestoreDailyJobsRepository implements DailyJobsRepository {
   }
 
   @override
+  Future<List<DailyJob>> fetchFeedUpdates({
+    List<String>? interestKeys,
+    required DateTime since,
+    int limit = DailyJobsRepository.defaultDeltaLimit,
+  }) async {
+    final cleanedKeys = (interestKeys ?? const <String>[])
+        .map((key) => key.trim())
+        .where((key) => key.isNotEmpty)
+        .toSet()
+        .take(30)
+        .toList(growable: false);
+
+    final effectiveLimit =
+        limit <= 0 ? DailyJobsRepository.defaultDeltaLimit : limit;
+    Query<Map<String, dynamic>> query = _dailyJobsRef;
+    if (cleanedKeys.isNotEmpty) {
+      query = query.where('tags', arrayContainsAny: cleanedKeys);
+    }
+    // Kapatılan ilanların da iş arayan cache'inden düşebilmesi için status filtresi konmaz.
+    final snapshot = await query
+        .where('updatedAt', isGreaterThan: Timestamp.fromDate(since))
+        .orderBy('updatedAt', descending: false)
+        .limit(effectiveLimit)
+        .get();
+
+    return snapshot.docs
+        .map((doc) => DailyJob.fromMap(doc.data(), id: doc.id))
+        .toList(growable: false);
+  }
+
+  @override
   Future<DailyJobsPage> fetchEmployerDailyJobs({
     required String ownerUid,
     Object? lastDoc,
@@ -175,6 +222,29 @@ class FirestoreDailyJobsRepository implements DailyJobsRepository {
         .orderBy('createdAt', descending: true);
 
     return _runPagedQuery(query, lastDoc: lastDoc, limit: limit);
+  }
+
+  @override
+  Future<List<DailyJob>> fetchEmployerDailyJobUpdates({
+    required String ownerUid,
+    required DateTime since,
+    int limit = DailyJobsRepository.defaultDeltaLimit,
+  }) async {
+    final trimmedOwner = ownerUid.trim();
+    if (trimmedOwner.isEmpty) return const [];
+
+    final effectiveLimit =
+        limit <= 0 ? DailyJobsRepository.defaultDeltaLimit : limit;
+    final snapshot = await _dailyJobsRef
+        .where('ownerUid', isEqualTo: trimmedOwner)
+        .where('updatedAt', isGreaterThan: Timestamp.fromDate(since))
+        .orderBy('updatedAt', descending: false)
+        .limit(effectiveLimit)
+        .get();
+
+    return snapshot.docs
+        .map((doc) => DailyJob.fromMap(doc.data(), id: doc.id))
+        .toList(growable: false);
   }
 
   @override

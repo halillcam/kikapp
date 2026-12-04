@@ -51,6 +51,7 @@ class ProfessionCatalog extends Equatable {
             (p) => Profession(
               id: p.id,
               name: p.name,
+              requiresSkills: p.requiresSkills,
               subs: p.subs
                   .map((s) => SubProfession(id: s.id, name: s.name))
                   .toList(growable: false),

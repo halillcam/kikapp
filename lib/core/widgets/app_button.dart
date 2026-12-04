@@ -64,7 +64,7 @@ class AppButton extends StatelessWidget {
             minimumSize: minSize,
             padding: padding,
             elevation: 0,
-            shadowColor: Colors.transparent,
+            shadowColor: AppColors.transparent,
             shape: const RoundedRectangleBorder(
               borderRadius: AppPaddings.borderRadiusMd,
             ),

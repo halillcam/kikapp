@@ -22,6 +22,8 @@ class DailyJob extends Equatable {
     this.location = '',
     this.timeRange = '',
     this.requirements = const [],
+    this.requiresSkills = false,
+    this.requiredSkills = '',
     this.status = JobStatus.open,
     this.createdAt,
     this.updatedAt,
@@ -37,6 +39,8 @@ class DailyJob extends Equatable {
   final String location;
   final String timeRange;
   final List<String> requirements;
+  final bool requiresSkills;
+  final String requiredSkills;
   final JobStatus status;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -152,6 +156,8 @@ class DailyJob extends Equatable {
       location: (map['location'] as String? ?? '').trim(),
       timeRange: (map['timeRange'] as String? ?? '').trim(),
       requirements: _parseStringList(map['requirements']),
+      requiresSkills: map['requiresSkills'] == true,
+      requiredSkills: (map['requiredSkills'] as String? ?? '').trim(),
       status: JobStatus.tryFromValue(map['status'] as String?) ??
           JobStatus.open,
       createdAt: parseModelDateTime(map['createdAt']),
@@ -171,9 +177,20 @@ class DailyJob extends Equatable {
       'location': location.trim(),
       'timeRange': timeRange.trim(),
       'requirements': List<String>.from(requirements),
+      'requiresSkills': requiresSkills,
+      'requiredSkills': requiresSkills ? requiredSkills.trim() : '',
       'status': status.value,
       'createdAt': createdAt,
       'updatedAt': updatedAt,
+    };
+  }
+
+  /// Lokal JSON cache için tarih alanları ISO-8601 metnine çevrilmiş harita üretir.
+  Map<String, dynamic> toJsonMap() {
+    return {
+      ...toMap(),
+      'createdAt': createdAt?.toUtc().toIso8601String(),
+      'updatedAt': updatedAt?.toUtc().toIso8601String(),
     };
   }
 
@@ -184,9 +201,12 @@ class DailyJob extends Equatable {
     String? location,
     String? timeRange,
     List<String>? requirements,
+    bool? requiresSkills,
+    String? requiredSkills,
     JobStatus? status,
     Object? updatedAt = _dailyJobUnset,
   }) {
+    final nextRequiresSkills = requiresSkills ?? this.requiresSkills;
     return DailyJob(
       id: id,
       ownerUid: ownerUid,
@@ -198,6 +218,10 @@ class DailyJob extends Equatable {
       location: location ?? this.location,
       timeRange: timeRange ?? this.timeRange,
       requirements: requirements ?? this.requirements,
+      requiresSkills: nextRequiresSkills,
+      requiredSkills: nextRequiresSkills
+          ? (requiredSkills ?? this.requiredSkills)
+          : '',
       status: status ?? this.status,
       createdAt: createdAt,
       updatedAt: identical(updatedAt, _dailyJobUnset)
@@ -217,10 +241,13 @@ class DailyJob extends Equatable {
     String? location,
     String? timeRange,
     List<String>? requirements,
+    bool? requiresSkills,
+    String? requiredSkills,
     JobStatus? status,
     Object? createdAt = _dailyJobUnset,
     Object? updatedAt = _dailyJobUnset,
   }) {
+    final nextRequiresSkills = requiresSkills ?? this.requiresSkills;
     return DailyJob(
       id: id ?? this.id,
       ownerUid: ownerUid ?? this.ownerUid,
@@ -232,6 +259,10 @@ class DailyJob extends Equatable {
       location: location ?? this.location,
       timeRange: timeRange ?? this.timeRange,
       requirements: requirements ?? this.requirements,
+      requiresSkills: nextRequiresSkills,
+      requiredSkills: nextRequiresSkills
+          ? (requiredSkills ?? this.requiredSkills)
+          : '',
       status: status ?? this.status,
       createdAt: identical(createdAt, _dailyJobUnset)
           ? this.createdAt
@@ -271,6 +302,8 @@ class DailyJob extends Equatable {
         location,
         timeRange,
         requirements,
+        requiresSkills,
+        requiredSkills,
         status,
         createdAt,
         updatedAt,

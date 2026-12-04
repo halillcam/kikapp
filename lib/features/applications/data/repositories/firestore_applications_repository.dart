@@ -252,6 +252,8 @@ class FirestoreApplicationsRepository implements ApplicationsRepository {
 
     final snapshot = await _applicationsRef
         .where('applicantUid', isEqualTo: trimmedUid)
+        .orderBy('createdAt', descending: true)
+        .limit(100)
         .get();
 
     final ids = <String>{};

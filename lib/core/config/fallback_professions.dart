@@ -22,21 +22,24 @@ class FallbackProfession extends Equatable {
   const FallbackProfession({
     required this.id,
     required this.name,
+    this.requiresSkills = false,
     required this.subs,
   });
 
   final String id;
   final String name;
+  final bool requiresSkills;
   final List<FallbackSubProfession> subs;
 
   Map<String, dynamic> toMap() => {
         'id': id,
         'name': name,
+        'requiresSkills': requiresSkills,
         'subs': subs.map((s) => s.toMap()).toList(),
       };
 
   @override
-  List<Object?> get props => [id, name, subs];
+  List<Object?> get props => [id, name, requiresSkills, subs];
 }
 
 /// İlk açılışta veya çevrimdışı durumda kullanılacak gömülü yedek meslek listesi.
@@ -44,12 +47,13 @@ class FallbackProfession extends Equatable {
 /// ÖNEMLİ: Bu liste `firebase/seed/professions.json` ve Firestore `config/professions`
 /// dokümanı ile birebir uyumlu tutulmalıdır.
 abstract final class FallbackProfessions {
-  static const int version = 1;
+  static const int version = 2;
 
   static const List<FallbackProfession> items = [
     FallbackProfession(
       id: 'yazilim_gelistirici',
       name: 'Yazılım Geliştirici',
+      requiresSkills: true,
       subs: [
         FallbackSubProfession(
           id: 'yazilim_gelistirici.mobil',
@@ -280,6 +284,7 @@ abstract final class FallbackProfessions {
     FallbackProfession(
       id: 'ofis_idari',
       name: 'Ofis ve İdari İşler',
+      requiresSkills: true,
       subs: [
         FallbackSubProfession(
           id: 'ofis_idari.on_muhasebe',

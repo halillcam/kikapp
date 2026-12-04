@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/errors/failures.dart';
+import '../../../core/services/jobs_local_cache.dart';
 import '../data/models/job_posting.dart';
 import '../data/models/job_status.dart';
 import '../data/models/job_type.dart';
@@ -11,25 +12,33 @@ import 'jobs_state.dart';
 
 /// KİK App normal iş ilanları (`jobs`) iş mantığı Cubit'i.
 ///
-/// İş arayan akışında `interestKeys` bazlı sayfalamalı feed ve yenileme,
-/// iş veren tarafında Part time / Full time sekmeli ilan listesi, ilan detay
-/// yükleme, oluşturma, kategori-kilitli güncelleme ve kapat/aç işlemlerini yönetir.
+/// İş arayan akışında `interestKeys` bazlı sayfalamalı feed, lokal cache +
+/// `updatedAt > lastSyncedAt` delta kontrolü; iş veren tarafında Part time /
+/// Full time sekmeli ilan listesi, ilan detay yükleme, oluşturma, kategori-kilitli
+/// güncelleme ve kapat/aç işlemlerini yönetir.
 class JobsCubit extends Cubit<JobsState> {
-  JobsCubit({required JobsRepository jobsRepository})
-      : _repository = jobsRepository,
+  JobsCubit({
+    required JobsRepository jobsRepository,
+    JobsLocalCache? localCache,
+  })  : _repository = jobsRepository,
+        _jobsCache = localCache,
         super(const JobsState());
 
   final JobsRepository _repository;
+  final JobsLocalCache? _jobsCache;
 
-  /// İş arayan normal iş ilanları akışını yükler veya yeniler.
+  String? _activeEmployerUid;
+
+  /// İş arayan normal iş ilanları akışını lokal cache + delta kontrolüyle yükler.
+  ///
+  /// 1. İstenen `interestKeys` lokal cache'te varsa anında gösterilir.
+  /// 2. DB'ye yalnızca `updatedAt > lastSyncedAt` delta sorgusu atılır.
+  /// 3. Değişiklik yoksa ek ilan okuması yapılmaz; değişen/kapatılan varsa merge edilir.
   Future<void> loadFeed({
     required List<String> interestKeys,
     bool refresh = false,
   }) async {
-    final normalizedKeys = interestKeys
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList(growable: false);
+    final normalizedKeys = JobsLocalCache.normalizeKeys(interestKeys);
 
     if (!refresh &&
         state.hasLoadedFeed &&
@@ -37,6 +46,80 @@ class JobsCubit extends Cubit<JobsState> {
       return;
     }
     if (state.isLoadingFeed) return;
+
+    if (normalizedKeys.isEmpty) {
+      emit(
+        state.copyWith(
+          feedJobs: const [],
+          feedInterestKeys: const [],
+          feedLastDoc: null,
+          feedHasMore: false,
+          hasLoadedFeed: true,
+          isLoadingFeed: false,
+          isLoadingMoreFeed: false,
+          failure: null,
+        ),
+      );
+      return;
+    }
+
+    final cacheKey = JobsLocalCache.normalFeedKey(normalizedKeys);
+    final cached = await _jobsCache?.readNormalJobs(cacheKey);
+    if (isClosed) return;
+
+    if (cached != null) {
+      // Cache'ten anında göster, ardından sadece delta kontrolü yap.
+      emit(
+        state.copyWith(
+          feedJobs: List.unmodifiable(cached.items),
+          feedInterestKeys: List.unmodifiable(normalizedKeys),
+          feedLastDoc: null,
+          feedHasMore: cached.hasMore,
+          hasLoadedFeed: true,
+          isLoadingFeed: false,
+          isLoadingMoreFeed: false,
+          failure: null,
+        ),
+      );
+
+      final since = cached.lastSyncedAt ?? _latestTimestamp(cached.items);
+      if (since != null) {
+        try {
+          final delta = await _repository.fetchFeedUpdates(
+            interestKeys: normalizedKeys,
+            since: since,
+          );
+          if (isClosed) return;
+          if (delta.isEmpty) return;
+
+          final merged = _mergeFeedDelta(cached.items, delta);
+          final nextSyncedAt = _maxDate(since, _latestTimestamp(delta));
+          await _jobsCache?.writeNormalJobs(
+            cacheKey,
+            CachedJobList<JobPosting>(
+              items: merged,
+              lastSyncedAt: nextSyncedAt,
+              hasMore: cached.hasMore,
+            ),
+          );
+          if (isClosed) return;
+
+          emit(
+            state.copyWith(
+              feedJobs: merged,
+              feedInterestKeys: List.unmodifiable(normalizedKeys),
+              hasLoadedFeed: true,
+              isLoadingFeed: false,
+              failure: null,
+            ),
+          );
+        } catch (error) {
+          if (isClosed) return;
+          emit(state.copyWith(failure: ErrorMapper.map(error)));
+        }
+        return;
+      }
+    }
 
     emit(
       state.copyWith(
@@ -48,6 +131,19 @@ class JobsCubit extends Cubit<JobsState> {
 
     try {
       final page = await _repository.fetchFeed(interestKeys: normalizedKeys);
+      if (isClosed) return;
+
+      final syncedAt = _latestTimestamp(page.items) ?? DateTime.now();
+      await _jobsCache?.writeNormalJobs(
+        cacheKey,
+        CachedJobList<JobPosting>(
+          items: page.items,
+          lastSyncedAt: syncedAt,
+          hasMore: page.hasMore,
+        ),
+      );
+      if (isClosed) return;
+
       emit(
         state.copyWith(
           feedJobs: List.unmodifiable(page.items),
@@ -60,6 +156,7 @@ class JobsCubit extends Cubit<JobsState> {
         ),
       );
     } catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           isLoadingFeed: false,
@@ -69,7 +166,7 @@ class JobsCubit extends Cubit<JobsState> {
     }
   }
 
-  /// İş arayan feed listesini baştan çeker (pull-to-refresh).
+  /// İş arayan feed listesini yeniler (pull-to-refresh: cache varsa delta kontrolü).
   Future<void> refreshFeed({List<String>? interestKeys}) {
     return loadFeed(
       interestKeys: interestKeys ?? state.feedInterestKeys,
@@ -87,13 +184,33 @@ class JobsCubit extends Cubit<JobsState> {
 
     emit(state.copyWith(isLoadingMoreFeed: true, failure: null));
     try {
+      final hasCursor = state.feedLastDoc != null;
       final page = await _repository.fetchFeed(
         interestKeys: state.feedInterestKeys,
         lastDoc: state.feedLastDoc,
+        limit: hasCursor
+            ? JobsRepository.defaultPageSize
+            : state.feedJobs.length + JobsRepository.defaultPageSize,
       );
+      if (isClosed) return;
+
+      final merged = _mergeUniqueById(state.feedJobs, page.items);
+      if (state.feedInterestKeys.isNotEmpty) {
+        final cacheKey = JobsLocalCache.normalFeedKey(state.feedInterestKeys);
+        await _jobsCache?.writeNormalJobs(
+          cacheKey,
+          CachedJobList<JobPosting>(
+            items: merged,
+            lastSyncedAt: _latestTimestamp(merged) ?? DateTime.now(),
+            hasMore: page.hasMore,
+          ),
+        );
+      }
+      if (isClosed) return;
+
       emit(
         state.copyWith(
-          feedJobs: _mergeUniqueById(state.feedJobs, page.items),
+          feedJobs: merged,
           feedLastDoc: page.lastDoc,
           feedHasMore: page.hasMore,
           isLoadingMoreFeed: false,
@@ -101,6 +218,7 @@ class JobsCubit extends Cubit<JobsState> {
         ),
       );
     } catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           isLoadingMoreFeed: false,
@@ -110,15 +228,84 @@ class JobsCubit extends Cubit<JobsState> {
     }
   }
 
-  /// İş verenin seçili çalışma tipine (`partTime` | `fullTime`) ait ilanlarını yükler.
+  /// İş verenin seçili çalışma tipine (`partTime` | `fullTime`) ait ilanlarını
+  /// lokal cache + delta senkronizasyonuyla yükler.
   Future<void> loadEmployerJobs({
     required String ownerUid,
     required JobType jobType,
     bool refresh = false,
   }) async {
     final bucket = state.bucketFor(jobType);
-    if (!refresh && bucket.hasLoaded) return;
+    if (!refresh && bucket.hasLoaded && _activeEmployerUid == ownerUid.trim()) {
+      return;
+    }
     if (bucket.isLoading) return;
+
+    _activeEmployerUid = ownerUid.trim();
+    final cacheKey = JobsLocalCache.employerNormalKey(ownerUid, jobType);
+    final cached = await _jobsCache?.readNormalJobs(cacheKey);
+    if (isClosed) return;
+
+    if (cached != null) {
+      emit(
+        state
+            .copyWithBucket(
+              jobType,
+              EmployerJobsBucket(
+                items: List.unmodifiable(cached.items),
+                lastDoc: null,
+                hasMore: cached.hasMore,
+                hasLoaded: true,
+                isLoading: false,
+                isLoadingMore: false,
+              ),
+            )
+            .copyWith(failure: null),
+      );
+
+      final since = cached.lastSyncedAt ?? _latestTimestamp(cached.items);
+      if (since != null) {
+        try {
+          final delta = await _repository.fetchEmployerJobUpdates(
+            ownerUid: ownerUid,
+            jobType: jobType,
+            since: since,
+          );
+          if (isClosed) return;
+          if (delta.isEmpty) return;
+
+          final merged = _mergeEmployerDelta(cached.items, delta);
+          final nextSyncedAt = _maxDate(since, _latestTimestamp(delta));
+          await _jobsCache?.writeNormalJobs(
+            cacheKey,
+            CachedJobList<JobPosting>(
+              items: merged,
+              lastSyncedAt: nextSyncedAt,
+              hasMore: cached.hasMore,
+            ),
+          );
+          if (isClosed) return;
+
+          final latestBucket = state.bucketFor(jobType);
+          emit(
+            state
+                .copyWithBucket(
+                  jobType,
+                  latestBucket.copyWith(
+                    items: merged,
+                    hasLoaded: true,
+                    isLoading: false,
+                  ),
+                )
+                .copyWith(failure: null),
+          );
+        } catch (error) {
+          if (isClosed) return;
+          emit(state.copyWith(failure: ErrorMapper.map(error)));
+        }
+        return;
+      }
+    }
 
     emit(
       state
@@ -131,6 +318,19 @@ class JobsCubit extends Cubit<JobsState> {
         ownerUid: ownerUid,
         jobType: jobType,
       );
+      if (isClosed) return;
+
+      final syncedAt = _latestTimestamp(page.items) ?? DateTime.now();
+      await _jobsCache?.writeNormalJobs(
+        cacheKey,
+        CachedJobList<JobPosting>(
+          items: page.items,
+          lastSyncedAt: syncedAt,
+          hasMore: page.hasMore,
+        ),
+      );
+      if (isClosed) return;
+
       emit(
         state.copyWithBucket(
           jobType,
@@ -145,6 +345,7 @@ class JobsCubit extends Cubit<JobsState> {
         ),
       );
     } catch (error) {
+      if (isClosed) return;
       emit(
         state
             .copyWithBucket(jobType, bucket.copyWith(isLoading: false))
@@ -170,16 +371,34 @@ class JobsCubit extends Cubit<JobsState> {
     );
 
     try {
+      final hasCursor = bucket.lastDoc != null;
       final page = await _repository.fetchEmployerJobs(
         ownerUid: ownerUid,
         jobType: jobType,
         lastDoc: bucket.lastDoc,
+        limit: hasCursor
+            ? JobsRepository.defaultPageSize
+            : bucket.items.length + JobsRepository.defaultPageSize,
       );
+      if (isClosed) return;
+
+      final merged = _mergeUniqueById(bucket.items, page.items);
+      final cacheKey = JobsLocalCache.employerNormalKey(ownerUid, jobType);
+      await _jobsCache?.writeNormalJobs(
+        cacheKey,
+        CachedJobList<JobPosting>(
+          items: merged,
+          lastSyncedAt: _latestTimestamp(merged) ?? DateTime.now(),
+          hasMore: page.hasMore,
+        ),
+      );
+      if (isClosed) return;
+
       emit(
         state.copyWithBucket(
           jobType,
           bucket.copyWith(
-            items: _mergeUniqueById(bucket.items, page.items),
+            items: merged,
             lastDoc: page.lastDoc,
             hasMore: page.hasMore,
             isLoadingMore: false,
@@ -187,6 +406,7 @@ class JobsCubit extends Cubit<JobsState> {
         ),
       );
     } catch (error) {
+      if (isClosed) return;
       emit(
         state
             .copyWithBucket(jobType, bucket.copyWith(isLoadingMore: false))
@@ -239,6 +459,8 @@ class JobsCubit extends Cubit<JobsState> {
     required String profession,
     required String subProfession,
     required JobType jobType,
+    bool requiresSkills = false,
+    String requiredSkills = '',
   }) async {
     final validationError = JobPosting.validateCreate(
       ownerUid: ownerUid,
@@ -275,11 +497,23 @@ class JobsCubit extends Cubit<JobsState> {
         profession: profession,
         subProfession: subProfession,
         jobType: jobType,
+        requiresSkills: requiresSkills,
+        requiredSkills: requiredSkills,
       );
 
       final bucket = state.bucketFor(created.jobType);
-      final updatedBucket = bucket.copyWith(
-        items: List.unmodifiable([created, ...bucket.items]),
+      final updatedItems = List<JobPosting>.unmodifiable([
+        created,
+        ...bucket.items.where((item) => item.id != created.id),
+      ]);
+      final updatedBucket = bucket.copyWith(items: updatedItems);
+
+      _activeEmployerUid = ownerUid.trim();
+      await _persistEmployerBucketCache(
+        ownerUid,
+        created.jobType,
+        updatedItems,
+        bucket.hasMore,
       );
 
       emit(
@@ -310,6 +544,8 @@ class JobsCubit extends Cubit<JobsState> {
     required String subtitle,
     required String description,
     required String salaryRange,
+    bool? requiresSkills,
+    String? requiredSkills,
     String? profession,
     String? subProfession,
     JobType? jobType,
@@ -358,6 +594,8 @@ class JobsCubit extends Cubit<JobsState> {
         subtitle: subtitle,
         description: description,
         salaryRange: salaryRange,
+        requiresSkills: requiresSkills,
+        requiredSkills: requiredSkills,
         profession: profession,
         subProfession: subProfession,
         jobType: jobType,
@@ -365,6 +603,14 @@ class JobsCubit extends Cubit<JobsState> {
       );
 
       final nextState = _replaceJobInState(updated);
+      final targetBucket = nextState.bucketFor(updated.jobType);
+      await _persistEmployerBucketCache(
+        updated.ownerUid,
+        updated.jobType,
+        targetBucket.items,
+        targetBucket.hasMore,
+      );
+
       emit(
         nextState.copyWith(
           isSubmitting: false,
@@ -398,6 +644,22 @@ class JobsCubit extends Cubit<JobsState> {
     try {
       await _repository.setJobStatus(jobId, status);
       final nextState = _updateStatusInState(jobId, status);
+
+      final ownerUid = _activeEmployerUid;
+      if (ownerUid != null && ownerUid.isNotEmpty) {
+        for (final type in JobType.values) {
+          final bucket = nextState.bucketFor(type);
+          if (bucket.items.any((job) => job.id == jobId)) {
+            await _persistEmployerBucketCache(
+              ownerUid,
+              type,
+              bucket.items,
+              bucket.hasMore,
+            );
+          }
+        }
+      }
+
       emit(
         nextState.copyWith(
           isSubmitting: false,
@@ -429,7 +691,34 @@ class JobsCubit extends Cubit<JobsState> {
   }
 
   /// Oturum değiştiğinde kullanıcıya özel ilan önbelleğini sıfırlar.
-  void reset() => emit(const JobsState());
+  void reset({bool clearLocalCache = false}) {
+    _activeEmployerUid = null;
+    if (clearLocalCache) {
+      _jobsCache?.clearAll();
+    }
+    emit(const JobsState());
+  }
+
+  Future<void> _persistEmployerBucketCache(
+    String ownerUid,
+    JobType jobType,
+    List<JobPosting> items,
+    bool hasMore,
+  ) async {
+    if (_jobsCache == null || ownerUid.trim().isEmpty) return;
+    final cacheKey = JobsLocalCache.employerNormalKey(ownerUid, jobType);
+    final existing = await _jobsCache.readNormalJobs(cacheKey);
+    if (existing == null && items.isEmpty) return;
+    await _jobsCache.writeNormalJobs(
+      cacheKey,
+      CachedJobList<JobPosting>(
+        items: items,
+        lastSyncedAt: _maxDate(existing?.lastSyncedAt, _latestTimestamp(items)) ??
+            DateTime.now(),
+        hasMore: hasMore,
+      ),
+    );
+  }
 
   JobsState _replaceJobInState(JobPosting updated) {
     final updatedFeed = state.feedJobs
@@ -495,6 +784,66 @@ class JobsCubit extends Cubit<JobsState> {
       fullTimeBucket: updatedFullTime,
       selectedJob: updatedSelected,
     );
+  }
+
+  List<JobPosting> _mergeFeedDelta(
+    List<JobPosting> existing,
+    List<JobPosting> delta,
+  ) {
+    final map = <String, JobPosting>{
+      for (final job in existing)
+        if (job.isOpen) job.id: job,
+    };
+    for (final item in delta) {
+      if (item.isOpen) {
+        map[item.id] = item;
+      } else {
+        map.remove(item.id);
+      }
+    }
+    return _sortAndCap(map.values);
+  }
+
+  List<JobPosting> _mergeEmployerDelta(
+    List<JobPosting> existing,
+    List<JobPosting> delta,
+  ) {
+    final map = <String, JobPosting>{
+      for (final job in existing) job.id: job,
+    };
+    for (final item in delta) {
+      map[item.id] = item;
+    }
+    return _sortAndCap(map.values);
+  }
+
+  List<JobPosting> _sortAndCap(Iterable<JobPosting> values) {
+    final list = values.toList()
+      ..sort((a, b) {
+        final aDate = a.createdAt ?? a.updatedAt ?? DateTime(1970);
+        final bDate = b.createdAt ?? b.updatedAt ?? DateTime(1970);
+        return bDate.compareTo(aDate);
+      });
+    return List<JobPosting>.unmodifiable(
+      list.take(JobsLocalCache.maxCachedItems),
+    );
+  }
+
+  DateTime? _latestTimestamp(Iterable<JobPosting> items) {
+    DateTime? latest;
+    for (final item in items) {
+      final ts = item.updatedAt ?? item.createdAt;
+      if (ts != null && (latest == null || ts.isAfter(latest))) {
+        latest = ts;
+      }
+    }
+    return latest;
+  }
+
+  DateTime? _maxDate(DateTime? a, DateTime? b) {
+    if (a == null) return b;
+    if (b == null) return a;
+    return a.isAfter(b) ? a : b;
   }
 
   List<JobPosting> _mergeUniqueById(

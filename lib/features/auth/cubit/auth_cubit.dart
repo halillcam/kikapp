@@ -22,22 +22,20 @@ class AuthCubit extends Cubit<AuthState> {
   AuthCubit({
     required this._authRepository,
     Duration resendCooldown = const Duration(seconds: 60),
-    this.allowDevEmailVerificationBypass = false,
+    this.requireEmailVerification = true,
   })  : _resendCooldownSeconds = resendCooldown.inSeconds,
         super(const AuthInitial());
 
   final AuthRepository _authRepository;
   final int _resendCooldownSeconds;
 
-  /// Yerel emülatör geliştirme modunda "Doğruladım, Devam Et" butonuyla
-  /// mail doğrulamasını geçici olarak atlamaya izin verir.
-  // TODO(release): Canlı Firebase ortamında false kalmalıdır.
-  final bool allowDevEmailVerificationBypass;
+  /// MVP demo akışında e-posta doğrulama ekranını kapatmak için kullanılır.
+  // TODO(release): Canlı müşteri yayınında true olmalıdır.
+  final bool requireEmailVerification;
 
   StreamSubscription<AuthSessionUser?>? _authSubscription;
   Timer? _cooldownTimer;
   bool _isAuthOperationInProgress = false;
-  final Set<String> _devBypassedUids = <String>{};
 
   /// Kalıcı oturum dinleyicisini başlatır ve mevcut oturum durumunu çözer.
   Future<void> initialize() async {
@@ -297,14 +295,9 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
 
-      if (allowDevEmailVerificationBypass && !reloadedSession.emailVerified) {
-        _devBypassedUids.add(user.uid);
-      }
-
-      final isExempt = user.role == UserRole.campaignPartner ||
-          reloadedSession.isOAuthUser ||
-          (allowDevEmailVerificationBypass &&
-              _devBypassedUids.contains(user.uid));
+      final isExempt = !requireEmailVerification ||
+          user.role == UserRole.campaignPartner ||
+          reloadedSession.isOAuthUser;
       if (!reloadedSession.emailVerified && !isExempt) {
         final remaining = currentVerification?.cooldownSeconds ?? 0;
         emit(
@@ -398,7 +391,6 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> signOut() async {
     final previous = _baseState(state);
     _stopCooldownTimer();
-    _devBypassedUids.clear();
     try {
       await _authRepository.signOut();
       emit(const AuthUnauthenticated());
@@ -465,10 +457,9 @@ class AuthCubit extends Cubit<AuthState> {
     AppUser user, {
     bool startVerificationCooldown = false,
   }) {
-    final isExemptFromVerification = user.role == UserRole.campaignPartner ||
-        session.isOAuthUser ||
-        (allowDevEmailVerificationBypass &&
-            _devBypassedUids.contains(user.uid));
+    final isExemptFromVerification = !requireEmailVerification ||
+        user.role == UserRole.campaignPartner ||
+        session.isOAuthUser;
 
     if (!session.emailVerified && !isExemptFromVerification) {
       if (startVerificationCooldown) {

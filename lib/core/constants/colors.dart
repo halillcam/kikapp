@@ -72,6 +72,7 @@ abstract final class AppColors {
   static const Color statusRejectedForeground = gray600;
 
   // Katman / gölge
+  static const Color transparent = Color(0x00000000);
   static const Color overlay = Color(0x80000000);
   static const Color shadow = Color(0x14000000);
 }

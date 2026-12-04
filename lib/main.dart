@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -6,6 +5,7 @@ import 'core/config/app_env.dart';
 import 'core/config/firebase_config.dart';
 import 'core/constants/strings.dart';
 import 'core/routing/app_router.dart';
+import 'core/services/jobs_local_cache.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/date_formatter.dart';
 import 'features/applications/cubit/applications_cubit.dart';
@@ -82,6 +82,7 @@ class AppDependencies {
     this.campaignsRepository,
     this.employersRepository,
     this.reportsRepository,
+    this.jobsLocalCache,
   });
 
   final AuthRepository? authRepository;
@@ -96,6 +97,7 @@ class AppDependencies {
   final CampaignsRepository? campaignsRepository;
   final EmployersRepository? employersRepository;
   final ReportsRepository? reportsRepository;
+  final JobsLocalCache? jobsLocalCache;
 }
 
 class KikApp extends StatelessWidget {
@@ -103,10 +105,12 @@ class KikApp extends StatelessWidget {
     super.key,
     this.dependencies = const AppDependencies(),
     this.initializeAuth = true,
+    this.requireEmailVerification,
   });
 
   final AppDependencies dependencies;
   final bool initializeAuth;
+  final bool? requireEmailVerification;
 
   @override
   Widget build(BuildContext context) {
@@ -131,6 +135,8 @@ class KikApp extends StatelessWidget {
         dependencies.employersRepository ?? FirestoreEmployersRepository();
     final reportsRepo =
         dependencies.reportsRepository ?? FirestoreReportsRepository();
+    final jobsCache =
+        dependencies.jobsLocalCache ?? const SecureJobsLocalCache();
 
     return MultiBlocProvider(
       providers: [
@@ -138,8 +144,8 @@ class KikApp extends StatelessWidget {
           create: (_) {
             final cubit = AuthCubit(
               authRepository: authRepo,
-              allowDevEmailVerificationBypass:
-                  kDebugMode && AppEnv.useFirebaseEmulator,
+              requireEmailVerification:
+                  requireEmailVerification ?? AppEnv.requireEmailVerification,
             );
             if (initializeAuth) {
               cubit.initialize();
@@ -161,10 +167,16 @@ class KikApp extends StatelessWidget {
           create: (_) => SettingsCubit(settingsRepository: settingsRepo),
         ),
         BlocProvider<JobsCubit>(
-          create: (_) => JobsCubit(jobsRepository: jobsRepo),
+          create: (_) => JobsCubit(
+            jobsRepository: jobsRepo,
+            localCache: jobsCache,
+          ),
         ),
         BlocProvider<DailyJobsCubit>(
-          create: (_) => DailyJobsCubit(dailyJobsRepository: dailyJobsRepo),
+          create: (_) => DailyJobsCubit(
+            dailyJobsRepository: dailyJobsRepo,
+            localCache: jobsCache,
+          ),
         ),
         BlocProvider<ApplicationsCubit>(
           create: (_) =>

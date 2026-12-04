@@ -107,15 +107,32 @@ class DailyJobCard extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: AppPaddings.sm),
-              Container(
-                padding: AppPaddings.chip,
-                decoration: AppStyles.outlinedTagDecoration,
-                child: Text(
-                  categoryText,
-                  style: AppStyles.labelMedium.copyWith(
-                    color: AppColors.textPrimary,
+              Wrap(
+                spacing: AppPaddings.xs,
+                runSpacing: AppPaddings.xs,
+                children: [
+                  Container(
+                    padding: AppPaddings.chip,
+                    decoration: AppStyles.outlinedTagDecoration,
+                    child: Text(
+                      categoryText,
+                      style: AppStyles.labelMedium.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
                   ),
-                ),
+                  if (job.requiresSkills)
+                    Container(
+                      padding: AppPaddings.chip,
+                      decoration: AppStyles.outlinedTagDecoration,
+                      child: Text(
+                        AppStrings.jobRequiresSkillsBadge,
+                        style: AppStyles.labelMedium.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                ],
               ),
               if (job.requirements.isNotEmpty) ...[
                 const SizedBox(height: AppPaddings.sm),

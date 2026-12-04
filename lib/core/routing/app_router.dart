@@ -57,8 +57,8 @@ class _AppRouterState extends State<AppRouter> {
   }
 
   void _resetUserScopedCubits(BuildContext context) {
-    context.read<JobsCubit>().reset();
-    context.read<DailyJobsCubit>().reset();
+    context.read<JobsCubit>().reset(clearLocalCache: true);
+    context.read<DailyJobsCubit>().reset(clearLocalCache: true);
     context.read<ApplicationsCubit>().reset();
     context.read<NotificationsCubit>().reset();
     context.read<CampaignsCubit>().reset();

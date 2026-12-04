@@ -45,7 +45,7 @@ dependencies:
   google_fonts: ^9.0.0
   intl: ^0.20.3
   crypto: ^3.0.8
-
+  flutter_secure_storage: ^11.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

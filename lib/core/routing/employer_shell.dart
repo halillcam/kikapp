@@ -141,8 +141,8 @@ class _EmployerShellState extends State<EmployerShell> {
           ),
           AppBottomNavTab(
             label: AppStrings.navCampaigns,
-            icon: Icons.local_offer_outlined,
-            activeIcon: Icons.local_offer,
+            icon: Icons.card_giftcard_outlined,
+            activeIcon: Icons.card_giftcard,
             showDotBadge: hasNewCampaigns,
           ),
           AppBottomNavTab(

@@ -65,12 +65,14 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
   late EmployerFormJobKind _selectedKind;
   String? _selectedProfessionId;
   String? _selectedSubProfessionId;
+  bool _requiresSkills = false;
 
   late final TextEditingController _titleController;
   late final TextEditingController _subtitleController;
   late final TextEditingController _salaryMinController;
   late final TextEditingController _salaryMaxController;
   late final TextEditingController _descriptionController;
+  late final TextEditingController _requiredSkillsController;
 
   late final TextEditingController _locationController;
   late final TextEditingController _timeStartController;
@@ -91,12 +93,16 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
           : EmployerFormJobKind.fullTime;
       _selectedProfessionId = normal.profession;
       _selectedSubProfessionId = normal.subProfession;
+      _requiresSkills = normal.requiresSkills;
       _titleController = TextEditingController(text: normal.title);
       _subtitleController = TextEditingController(text: normal.subtitle);
       final salaryParts = _splitRange(normal.salaryRange);
       _salaryMinController = TextEditingController(text: salaryParts.$1);
       _salaryMaxController = TextEditingController(text: salaryParts.$2);
       _descriptionController = TextEditingController(text: normal.description);
+      _requiredSkillsController = TextEditingController(
+        text: normal.requiredSkills,
+      );
 
       _locationController = TextEditingController();
       _timeStartController = TextEditingController();
@@ -106,11 +112,15 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
       _selectedKind = EmployerFormJobKind.daily;
       _selectedProfessionId = daily.profession;
       _selectedSubProfessionId = daily.subProfession;
+      _requiresSkills = daily.requiresSkills;
       _titleController = TextEditingController(text: daily.title);
       _subtitleController = TextEditingController();
       _salaryMinController = TextEditingController();
       _salaryMaxController = TextEditingController();
       _descriptionController = TextEditingController();
+      _requiredSkillsController = TextEditingController(
+        text: daily.requiredSkills,
+      );
 
       _locationController = TextEditingController(text: daily.location);
       final timeParts = _splitRange(daily.timeRange);
@@ -130,6 +140,7 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
       _salaryMinController = TextEditingController();
       _salaryMaxController = TextEditingController();
       _descriptionController = TextEditingController();
+      _requiredSkillsController = TextEditingController();
       _locationController = TextEditingController();
       _timeStartController = TextEditingController();
       _timeEndController = TextEditingController();
@@ -149,6 +160,7 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
     _salaryMinController.dispose();
     _salaryMaxController.dispose();
     _descriptionController.dispose();
+    _requiredSkillsController.dispose();
     _locationController.dispose();
     _timeStartController.dispose();
     _timeEndController.dispose();
@@ -225,6 +237,9 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
           .where((text) => text.isNotEmpty)
           .toList(growable: false);
 
+      final requiredSkills =
+          _requiresSkills ? _requiredSkillsController.text.trim() : '';
+
       if (widget.existingDailyJob != null) {
         final updated = await dailyJobsCubit.updateDailyJob(
           currentJob: widget.existingDailyJob!,
@@ -233,6 +248,8 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
           location: location,
           timeRange: timeRange,
           requirements: requirements,
+          requiresSkills: _requiresSkills,
+          requiredSkills: requiredSkills,
         );
         if (updated != null && mounted) {
           _finishSuccess(AppStrings.jobUpdatedSuccess, EmployerFormJobKind.daily);
@@ -249,6 +266,8 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
         location: location,
         timeRange: timeRange,
         requirements: requirements,
+        requiresSkills: _requiresSkills,
+        requiredSkills: requiredSkills,
       );
       if (created != null && mounted) {
         _finishSuccess(AppStrings.jobCreatedSuccess, EmployerFormJobKind.daily);
@@ -261,6 +280,8 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
       _salaryMinController.text,
       _salaryMaxController.text,
     );
+    final requiredSkills =
+        _requiresSkills ? _requiredSkillsController.text.trim() : '';
 
     if (widget.existingNormalJob != null) {
       final updated = await jobsCubit.updateJob(
@@ -269,6 +290,8 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
         subtitle: _subtitleController.text.trim(),
         description: _descriptionController.text.trim(),
         salaryRange: salaryRange,
+        requiresSkills: _requiresSkills,
+        requiredSkills: requiredSkills,
       );
       if (updated != null && mounted) {
         _finishSuccess(AppStrings.jobUpdatedSuccess, _selectedKind);
@@ -288,6 +311,8 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
       profession: _selectedProfessionId ?? '',
       subProfession: _selectedSubProfessionId ?? '',
       jobType: jobType,
+      requiresSkills: _requiresSkills,
+      requiredSkills: requiredSkills,
     );
     if (created != null && mounted) {
       _finishSuccess(AppStrings.jobCreatedSuccess, _selectedKind);
@@ -395,6 +420,8 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
                             isSubmitting: isSubmitting,
                           ),
                         const SizedBox(height: AppPaddings.md),
+                        _buildRequiresSkillsSection(isSubmitting),
+                        const SizedBox(height: AppPaddings.md),
                         if (_selectedKind == EmployerFormJobKind.daily)
                           ..._buildDailyFields(isSubmitting)
                         else
@@ -478,6 +505,14 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
                   setState(() {
                     _selectedProfessionId = value;
                     _selectedSubProfessionId = null;
+                    final nextRequires = value != null
+                        ? (catalog.findProfession(value)?.requiresSkills ??
+                            false)
+                        : false;
+                    _requiresSkills = nextRequires;
+                    if (!nextRequires) {
+                      _requiredSkillsController.clear();
+                    }
                   });
                 },
         ),
@@ -592,6 +627,62 @@ class _EmployerJobFormPageState extends State<EmployerJobFormPage> {
           value: _kindDisplayName(_selectedKind),
         ),
       ],
+    );
+  }
+
+  Widget _buildRequiresSkillsSection(bool isSubmitting) {
+    return Container(
+      padding: AppPaddings.cardCompact,
+      decoration: AppStyles.cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.jobRequiresSkillsTitle,
+                      style: AppStyles.titleSmall,
+                    ),
+                    const SizedBox(height: AppPaddings.xxs),
+                    Text(
+                      AppStrings.jobRequiresSkillsSubtitle,
+                      style: AppStyles.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppPaddings.sm),
+              Switch(
+                value: _requiresSkills,
+                onChanged: isSubmitting
+                    ? null
+                    : (value) {
+                        setState(() {
+                          _requiresSkills = value;
+                          if (!value) {
+                            _requiredSkillsController.clear();
+                          }
+                        });
+                      },
+              ),
+            ],
+          ),
+          if (_requiresSkills) ...[
+            const SizedBox(height: AppPaddings.sm),
+            AppTextField(
+              controller: _requiredSkillsController,
+              label: AppStrings.jobRequiredSkillsLabel,
+              hintText: AppStrings.jobRequiredSkillsHint,
+              maxLines: 2,
+              enabled: !isSubmitting,
+            ),
+          ],
+        ],
+      ),
     );
   }
 

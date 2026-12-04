@@ -203,6 +203,17 @@ class _DailyJobDetailPageState extends State<DailyJobDetailPage> {
                                     ),
                                   ),
                                 ),
+                                if (job.requiresSkills)
+                                  Container(
+                                    padding: AppPaddings.chip,
+                                    decoration: AppStyles.outlinedTagDecoration,
+                                    child: Text(
+                                      AppStrings.jobRequiresSkillsBadge,
+                                      style: AppStyles.labelMedium.copyWith(
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                             const SizedBox(height: AppPaddings.lg),
@@ -240,6 +251,20 @@ class _DailyJobDetailPageState extends State<DailyJobDetailPage> {
                                       icon: Icons.schedule_outlined,
                                       label: AppStrings.timeRangeLabel,
                                       value: job.timeRange,
+                                    ),
+                                  ],
+                                  if (job.requiresSkills &&
+                                      job.requiredSkills.isNotEmpty) ...[
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: AppPaddings.sm,
+                                      ),
+                                      child: Divider(),
+                                    ),
+                                    _DetailIconRow(
+                                      icon: Icons.code_outlined,
+                                      label: AppStrings.jobRequiredSkillsSection,
+                                      value: job.requiredSkills,
                                     ),
                                   ],
                                 ],

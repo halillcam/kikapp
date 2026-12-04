@@ -9,6 +9,7 @@ import '../../../../core/constants/styles.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_calendar_picker.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/campaign_card.dart';
 import '../../../auth/data/models/app_user.dart';
@@ -104,14 +105,12 @@ class _CreateCampaignPageState extends State<CreateCampaignPage> {
         ? firstDate
         : (initialDate.isAfter(lastDate) ? lastDate : initialDate);
 
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await AppCalendarPicker.show(
+      context,
       initialDate: clampedInitial,
       firstDate: firstDate,
       lastDate: lastDate,
-      helpText: AppStrings.campaignEndDateLabel,
-      cancelText: AppStrings.cancel,
-      confirmText: AppStrings.confirm,
+      title: AppStrings.campaignEndDateLabel,
     );
     if (picked == null || !mounted) return;
 

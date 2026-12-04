@@ -4,16 +4,19 @@ import 'sub_profession.dart';
 
 /// Ana meslek kategorisi veri modeli.
 ///
-/// Sabit slug `id`, görünen Türkçe `name` ve alt kategori listesi (`subs`) taşır.
+/// Sabit slug `id`, görünen Türkçe `name`, program/paket bilgisi gerektirip
+/// gerektirmediğini belirten `requiresSkills` ve alt kategori listesi (`subs`) taşır.
 class Profession extends Equatable {
   const Profession({
     required this.id,
     required this.name,
+    this.requiresSkills = false,
     this.subs = const [],
   });
 
   final String id;
   final String name;
+  final bool requiresSkills;
   final List<SubProfession> subs;
 
   factory Profession.fromMap(Map<String, dynamic> map) {
@@ -34,6 +37,7 @@ class Profession extends Equatable {
     return Profession(
       id: (map['id'] as String? ?? '').trim(),
       name: (map['name'] as String? ?? '').trim(),
+      requiresSkills: map['requiresSkills'] == true,
       subs: parsedSubs,
     );
   }
@@ -42,10 +46,11 @@ class Profession extends Equatable {
     return {
       'id': id,
       'name': name,
+      'requiresSkills': requiresSkills,
       'subs': subs.map((s) => s.toMap()).toList(growable: false),
     };
   }
 
   @override
-  List<Object?> get props => [id, name, subs];
+  List<Object?> get props => [id, name, requiresSkills, subs];
 }

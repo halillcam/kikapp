@@ -136,7 +136,7 @@ lib/
 - Tüm akışların uçtan uca entegrasyonu ve UI cilalama.
 - Bitiş kriteri: 34 ekranın tamamı çalışır, `flutter analyze` temiz.
 
-### [ ] Faz 6 — Test, Güvenlik Doğrulaması & MVP Teslimi
+### [x] Faz 6 — Test, Güvenlik Doğrulaması & MVP Teslimi
 - Firebase Emulator üzerinde `firestore.rules` testleri (rol yükseltme, abonesiz okuma, kampanya kota aşımı, kategori kilidi, çift başvuru/şikayet, `campaignPartner` izolasyonu).
 - Cubit & Repository unit testleri (`bloc_test`, `mocktail`) + kritik widget testleri.
 - Firestore okuma/kota denetimi (gereksiz read taraması).

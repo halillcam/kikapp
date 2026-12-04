@@ -5,7 +5,6 @@ import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/paddings.dart';
 import '../../../../core/constants/strings.dart';
 import '../../../../core/constants/styles.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/widgets/loading_view.dart';
@@ -22,10 +21,8 @@ import 'applicant_review_page.dart';
 
 /// İş verenin seçtiği ilana gelen başvuruları listelediği ekran (Ekran 22).
 ///
-/// v1 kuralı gereği yanıtlanmamış (`Beklemede`) başvuru varken kullanıcının
-/// bu ekrandan geri çıkması [PopScope] ile engellenir ve uyarı diyaloğu
-/// gösterilir. Tüm bekleyen başvurular onaylandığında veya reddedildiğinde
-/// geri çıkış serbest kalır.
+/// Bekleyen başvurular üst bilgilendirme bandında gösterilir; iş veren
+/// dilediği zaman geri çıkarak daha sonra yanıtlayabilir.
 class JobApplicantsPage extends StatefulWidget {
   const JobApplicantsPage({
     super.key,
@@ -66,64 +63,6 @@ class _JobApplicantsPageState extends State<JobApplicantsPage> {
     return ProfessionCatalog.fromFallback();
   }
 
-  Future<void> _showPendingExitWarning() async {
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        insetPadding: AppPaddings.dialogInset,
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppPaddings.borderRadiusLg,
-          side: const BorderSide(
-            color: AppColors.border,
-            width: AppPaddings.borderWidth,
-          ),
-        ),
-        child: Padding(
-          padding: AppPaddings.dialog,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  width: AppPaddings.avatarSm,
-                  height: AppPaddings.avatarSm,
-                  decoration: const BoxDecoration(
-                    color: AppColors.surfaceVariant,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.pending_actions_outlined,
-                    size: AppPaddings.iconMenu,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppPaddings.md),
-              Text(
-                AppStrings.pendingApplicantsExitTitle,
-                style: AppStyles.titleMedium,
-              ),
-              const SizedBox(height: AppPaddings.xs),
-              Text(
-                AppStrings.pendingApplicantsExitBody,
-                style: AppStyles.bodySmall,
-              ),
-              const SizedBox(height: AppPaddings.lg),
-              AppButton(
-                label: AppStrings.backToApplicantsButton,
-                isCompact: true,
-                onPressed: () => Navigator.of(dialogContext).pop(),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _openApplicantReview(JobApplication application) async {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     final decidedStatus = await Navigator.of(context).push<ApplicationStatus>(
@@ -156,41 +95,30 @@ class _JobApplicantsPageState extends State<JobApplicantsPage> {
             .where((item) => item.jobId == widget.jobId)
             .toList(growable: false);
         final isInitialLoading = state.isLoadingApplicants && applicants.isEmpty;
-        final isCurrentJobLoaded =
-            !state.isLoadingApplicants && state.activeJobId == widget.jobId;
         final pendingCount =
             applicants.where((item) => item.isPending).length;
-        final hasBlockingPending = isCurrentJobLoaded && pendingCount > 0;
 
-        return PopScope(
-          canPop: !hasBlockingPending,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop && hasBlockingPending) {
-              _showPendingExitWarning();
-            }
-          },
-          child: Scaffold(
-            appBar: AppBar(
-              title: const Text(AppStrings.applicantsShortTitle),
-              leading: IconButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.arrow_back),
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              ),
-              bottom: const PreferredSize(
-                preferredSize: Size.fromHeight(AppPaddings.dividerThickness),
-                child: Divider(),
-              ),
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text(AppStrings.applicantsShortTitle),
+            leading: IconButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(Icons.arrow_back),
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             ),
-            body: SafeArea(
-              child: _buildBody(
-                context,
-                state: state,
-                applicants: applicants,
-                isInitialLoading: isInitialLoading,
-                pendingCount: pendingCount,
-                catalog: catalog,
-              ),
+            bottom: const PreferredSize(
+              preferredSize: Size.fromHeight(AppPaddings.dividerThickness),
+              child: Divider(),
+            ),
+          ),
+          body: SafeArea(
+            child: _buildBody(
+              context,
+              state: state,
+              applicants: applicants,
+              isInitialLoading: isInitialLoading,
+              pendingCount: pendingCount,
+              catalog: catalog,
             ),
           ),
         );

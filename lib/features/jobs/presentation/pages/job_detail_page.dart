@@ -215,6 +215,17 @@ class _JobDetailPageState extends State<JobDetailPage> {
                                 ),
                               ),
                             ),
+                            if (job.requiresSkills)
+                              Container(
+                                padding: AppPaddings.chip,
+                                decoration: AppStyles.outlinedTagDecoration,
+                                child: Text(
+                                  AppStrings.jobRequiresSkillsBadge,
+                                  style: AppStyles.labelMedium.copyWith(
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                         const SizedBox(height: AppPaddings.lg),
@@ -247,6 +258,19 @@ class _JobDetailPageState extends State<JobDetailPage> {
                                 label: AppStrings.professionCategorySection,
                                 value: categoryLabel,
                               ),
+                              if (job.requiresSkills &&
+                                  job.requiredSkills.isNotEmpty) ...[
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: AppPaddings.sm,
+                                  ),
+                                  child: Divider(),
+                                ),
+                                ProfileInfoRow(
+                                  label: AppStrings.jobRequiredSkillsSection,
+                                  value: job.requiredSkills,
+                                ),
+                              ],
                               if (job.createdAt != null) ...[
                                 const Padding(
                                   padding: EdgeInsets.symmetric(

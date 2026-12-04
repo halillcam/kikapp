@@ -2,20 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 /// Uygulama ortam değişkenlerini (.env ve --dart-define) tek merkezden okur.
-/// Öncelik sırası: `--dart-define` > `.env` > varsayılan dev değerleri.
+/// Öncelik sırası: `--dart-define` > `.env` > varsayılan değerler.
 abstract final class AppEnv {
   static bool _isLoaded = false;
   static bool _hasDotenvFile = false;
 
   static const String _defineAppEnv = String.fromEnvironment('APP_ENV');
-  static const String _defineUseEmulator =
-      String.fromEnvironment('USE_FIREBASE_EMULATOR');
-  static const String _defineEmulatorHost =
-      String.fromEnvironment('FIREBASE_EMULATOR_HOST');
-  static const String _defineAuthPort =
-      String.fromEnvironment('FIREBASE_AUTH_EMULATOR_PORT');
-  static const String _defineFirestorePort =
-      String.fromEnvironment('FIREBASE_FIRESTORE_EMULATOR_PORT');
+  static const String _defineRequireEmailVerification =
+      String.fromEnvironment('REQUIRE_EMAIL_VERIFICATION');
   static const String _defineProjectId =
       String.fromEnvironment('FIREBASE_PROJECT_ID');
   static const String _defineAndroidApiKey =
@@ -65,45 +59,21 @@ abstract final class AppEnv {
   }
 
   static String get appEnv =>
-      _read('APP_ENV', _defineAppEnv, fallback: 'dev').toLowerCase();
+      _read('APP_ENV', _defineAppEnv, fallback: 'prod').toLowerCase();
 
   static bool get isDev => appEnv == 'dev';
   static bool get isProd => appEnv == 'prod';
 
-  static bool get useFirebaseEmulator {
+  /// MVP demo sürümünde e-posta doğrulama zorunluluğunu yönetir.
+  // TODO(release): Canlı müşteri yayınında varsayılanı true yap.
+  static bool get requireEmailVerification {
     final value = _read(
-      'USE_FIREBASE_EMULATOR',
-      _defineUseEmulator,
-      fallback: kDebugMode ? 'true' : 'false',
+      'REQUIRE_EMAIL_VERIFICATION',
+      _defineRequireEmailVerification,
+      fallback: 'false',
     ).toLowerCase();
     return value == 'true' || value == '1';
   }
-
-  static String get firebaseEmulatorHost => _read(
-        'FIREBASE_EMULATOR_HOST',
-        _defineEmulatorHost,
-        fallback: 'localhost',
-      );
-
-  static int get firebaseAuthEmulatorPort =>
-      int.tryParse(
-        _read(
-          'FIREBASE_AUTH_EMULATOR_PORT',
-          _defineAuthPort,
-          fallback: '9099',
-        ),
-      ) ??
-      9099;
-
-  static int get firebaseFirestoreEmulatorPort =>
-      int.tryParse(
-        _read(
-          'FIREBASE_FIRESTORE_EMULATOR_PORT',
-          _defineFirestorePort,
-          fallback: '8080',
-        ),
-      ) ??
-      8080;
 
   static String get firebaseProjectId =>
       _read('FIREBASE_PROJECT_ID', _defineProjectId);
@@ -129,7 +99,8 @@ abstract final class AppEnv {
   static String get firebaseIosBundleId =>
       _read('FIREBASE_IOS_BUNDLE_ID', _defineIosBundleId);
 
-  /// Mevcut platform için `.env` üzerinde eksiksiz FirebaseOptions tanımlı mı?
+  /// Mevcut platform için `.env` veya `--dart-define` üzerinde eksiksiz
+  /// FirebaseOptions tanımlı mı?
   static bool get hasPlatformFirebaseConfig {
     if (firebaseProjectId.isEmpty) return false;
     if (defaultTargetPlatform == TargetPlatform.android) {

@@ -457,12 +457,14 @@ void main() {
         expect(find.text('Can Kaya'), findsOneWidget);
         expect(find.text(AppStrings.pendingApplicantsBanner(2)), findsOneWidget);
 
-        // Bekleyen başvuru varken geri çıkış engellenir
+        // Bekleyen başvuru varken geri çıkış serbesttir (çıkış kilidi kaldırıldı)
         await tester.tap(find.byIcon(Icons.arrow_back));
         await tester.pumpAndSettle();
-        expect(find.text(AppStrings.pendingApplicantsExitTitle), findsOneWidget);
+        expect(find.text(AppStrings.pendingApplicantsExitTitle), findsNothing);
+        expect(find.text('Başvuranları Aç'), findsOneWidget);
 
-        await tester.tap(find.text(AppStrings.backToApplicantsButton));
+        // Tekrar açıp adayları incele & yanıtla
+        await tester.tap(find.text('Başvuranları Aç'));
         await tester.pumpAndSettle();
 
         // 1. adayı incele & onayla (boş mesaj doğrulaması + zorunlu mesajla onay)
@@ -491,13 +493,6 @@ void main() {
         await tester.tap(find.text(AppStrings.approveAndSendButton));
         await tester.pumpAndSettle();
 
-        // Hâlâ 1 bekleyen var -> çıkış yine engelli
-        await tester.tap(find.byIcon(Icons.arrow_back));
-        await tester.pumpAndSettle();
-        expect(find.text(AppStrings.pendingApplicantsExitTitle), findsOneWidget);
-        await tester.tap(find.text(AppStrings.backToApplicantsButton));
-        await tester.pumpAndSettle();
-
         // 2. adayı incele & reddet
         await tester.tap(find.text('Can Kaya'));
         await tester.pumpAndSettle();
@@ -508,7 +503,7 @@ void main() {
         await tester.tap(find.text(AppStrings.rejectAndSendButton));
         await tester.pumpAndSettle();
 
-        // Tüm başvurular yanıtlandı -> geri çıkış serbest
+        // Geri çıkış serbest
         await tester.tap(find.byIcon(Icons.arrow_back));
         await tester.pumpAndSettle();
         expect(find.text('Başvuranları Aç'), findsOneWidget);
@@ -760,10 +755,10 @@ void main() {
         expect(find.text('Tüm kahvelerde %25 indirim'), findsOneWidget);
         expect(find.text('%25'), findsOneWidget);
 
-        // Tarih seçici aç ve onayla (varsayılan +7 gün)
+        // Tarih seçici aç ve onayla (özel Türkçe takvim, varsayılan +7 gün)
         await tester.tap(fields.at(3));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(AppStrings.confirm));
+        await tester.tap(find.text(AppStrings.calendarSelectButton));
         await tester.pumpAndSettle();
 
         await tester.ensureVisible(find.text(AppStrings.publishCampaignButton));

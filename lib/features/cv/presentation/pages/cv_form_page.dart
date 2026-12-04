@@ -5,8 +5,10 @@ import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/paddings.dart';
 import '../../../../core/constants/strings.dart';
 import '../../../../core/constants/styles.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_calendar_picker.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/widgets/loading_view.dart';
@@ -24,8 +26,8 @@ import '../widgets/work_experience_form_card.dart';
 /// CV oluşturma (Ekran 6) ve CV güncelleme (Ekran 16) ortak ekranı.
 ///
 /// Elle kişisel bilgiler ve `+` butonuyla dinamik olarak en fazla 3 iş
-/// deneyimi girilir. Güncellemede onay diyaloğu açılır; kayıt tamamlandığında
-/// tik animasyonlu [CvSuccessDialog] gösterilir.
+/// deneyimi girilir. Deneyim tarihleri özel Türkçe takvimden seçilir; program
+/// bilgisi alanı mesleğin `requiresSkills` değerine göre koşullu gösterilir.
 class CvFormPage extends StatefulWidget {
   const CvFormPage({
     super.key,
@@ -45,6 +47,8 @@ class CvFormPage extends StatefulWidget {
 }
 
 class _CvFormPageState extends State<CvFormPage> {
+  static final DateTime _minExperienceDate = DateTime(1960, 1, 1);
+
   final _formKey = GlobalKey<FormState>();
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
@@ -101,7 +105,10 @@ class _CvFormPageState extends State<CvFormPage> {
           professionId: exp.profession.isEmpty ? null : exp.profession,
           subProfessionId: exp.subProfession,
           company: exp.company,
-          duration: exp.duration,
+          startDate: exp.startDate,
+          endDate: exp.isCurrent ? null : exp.endDate,
+          isCurrent: exp.isCurrent,
+          legacyDuration: exp.startDate == null ? exp.duration : '',
           skills: exp.skills,
         ),
       );
@@ -123,18 +130,75 @@ class _CvFormPageState extends State<CvFormPage> {
     });
   }
 
-  UserCv _buildCvFromForm() {
-    final experiences = _experienceDrafts
-        .map(
-          (draft) => WorkExperience(
-            profession: draft.professionId ?? '',
-            subProfession: draft.subProfessionId,
-            company: draft.companyController.text.trim(),
-            duration: draft.durationController.text.trim(),
-            skills: draft.skillsController.text.trim(),
-          ),
-        )
-        .toList(growable: false);
+  Future<void> _pickStartDate(int index) async {
+    final draft = _experienceDrafts[index];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    final picked = await AppCalendarPicker.show(
+      context,
+      firstDate: _minExperienceDate,
+      lastDate: today,
+      initialDate: draft.startDate ?? today,
+      title: AppStrings.cvStartDateLabel,
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      draft.setStartDate(picked);
+      // Bitiş tarihi başlangıçtan önceyse temizle
+      if (draft.endDate != null && draft.endDate!.isBefore(picked)) {
+        draft.setEndDate(null);
+      }
+    });
+  }
+
+  Future<void> _pickEndDate(int index) async {
+    final draft = _experienceDrafts[index];
+    if (draft.isCurrent) return;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final firstDate = draft.startDate ?? _minExperienceDate;
+
+    final picked = await AppCalendarPicker.show(
+      context,
+      firstDate: firstDate,
+      lastDate: today,
+      initialDate: draft.endDate ?? draft.startDate ?? today,
+      title: AppStrings.cvEndDateLabel,
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      draft.setEndDate(picked);
+    });
+  }
+
+  UserCv _buildCvFromForm(ProfessionCatalog catalog) {
+    final experiences = _experienceDrafts.map((draft) {
+      final profession = draft.professionId != null
+          ? catalog.findProfession(draft.professionId!)
+          : null;
+      final requiresSkills = profession?.requiresSkills ?? false;
+      final resolvedEndDate = draft.isCurrent ? null : draft.endDate;
+      final derivedDuration = WorkExperience.buildDurationText(
+        startDate: draft.startDate,
+        endDate: resolvedEndDate,
+        isCurrent: draft.isCurrent,
+        fallbackDuration: draft.legacyDuration,
+      );
+
+      return WorkExperience(
+        profession: draft.professionId ?? '',
+        subProfession: draft.subProfessionId,
+        company: draft.companyController.text.trim(),
+        duration: derivedDuration,
+        skills: requiresSkills ? draft.skillsController.text.trim() : '',
+        startDate: draft.startDate,
+        endDate: resolvedEndDate,
+        isCurrent: draft.isCurrent,
+      );
+    }).toList(growable: false);
 
     return UserCv(
       uid: widget.uid,
@@ -146,7 +210,7 @@ class _CvFormPageState extends State<CvFormPage> {
     );
   }
 
-  Future<void> _handleSave(CvLoaded loaded) async {
+  Future<void> _handleSave(CvLoaded loaded, ProfessionCatalog catalog) async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     _wasUpdateFlow = loaded.hasExistingCv;
@@ -155,7 +219,7 @@ class _CvFormPageState extends State<CvFormPage> {
       if (!confirmed || !mounted) return;
     }
 
-    final cvToSave = _buildCvFromForm();
+    final cvToSave = _buildCvFromForm(catalog);
     await context.read<CvCubit>().saveCv(overrideCv: cvToSave);
   }
 
@@ -400,17 +464,33 @@ class _CvFormPageState extends State<CvFormPage> {
                             selectedProfessionId: draft.professionId,
                             selectedSubProfessionId: draft.subProfessionId,
                             companyController: draft.companyController,
-                            durationController: draft.durationController,
+                            startDateController: draft.startDateController,
+                            endDateController: draft.endDateController,
                             skillsController: draft.skillsController,
+                            startDate: draft.startDate,
+                            endDate: draft.endDate,
+                            isCurrent: draft.isCurrent,
+                            legacyDuration: draft.legacyDuration,
                             enabled: !loaded.isSaving,
                             onProfessionChanged: (value) {
                               setState(() {
                                 draft.professionId = value;
                                 draft.subProfessionId = null;
+                                final prof = value != null
+                                    ? catalog.findProfession(value)
+                                    : null;
+                                if (prof?.requiresSkills != true) {
+                                  draft.skillsController.clear();
+                                }
                               });
                             },
                             onSubProfessionChanged: (value) {
                               setState(() => draft.subProfessionId = value);
+                            },
+                            onPickStartDate: () => _pickStartDate(index),
+                            onPickEndDate: () => _pickEndDate(index),
+                            onIsCurrentChanged: (checked) {
+                              setState(() => draft.setIsCurrent(checked));
                             },
                             onRemove: () => _removeExperienceDraft(index),
                           ),
@@ -444,7 +524,7 @@ class _CvFormPageState extends State<CvFormPage> {
             child: AppButton(
               label: loaded.hasExistingCv ? AppStrings.update : AppStrings.save,
               isLoading: loaded.isSaving,
-              onPressed: () => _handleSave(loaded),
+              onPressed: () => _handleSave(loaded, catalog),
             ),
           ),
         ],
@@ -458,21 +538,60 @@ class _ExperienceDraft {
     this.professionId,
     this.subProfessionId,
     String company = '',
-    String duration = '',
+    this.startDate,
+    this.endDate,
+    this.isCurrent = false,
+    this.legacyDuration = '',
     String skills = '',
   })  : companyController = TextEditingController(text: company),
-        durationController = TextEditingController(text: duration),
+        startDateController = TextEditingController(
+          text: startDate != null ? AppDateFormatter.formatDate(startDate) : '',
+        ),
+        endDateController = TextEditingController(
+          text: isCurrent
+              ? AppStrings.cvOngoingShort
+              : (endDate != null ? AppDateFormatter.formatDate(endDate) : ''),
+        ),
         skillsController = TextEditingController(text: skills);
 
   String? professionId;
   String? subProfessionId;
+  DateTime? startDate;
+  DateTime? endDate;
+  bool isCurrent;
+  String legacyDuration;
   final TextEditingController companyController;
-  final TextEditingController durationController;
+  final TextEditingController startDateController;
+  final TextEditingController endDateController;
   final TextEditingController skillsController;
+
+  void setStartDate(DateTime date) {
+    startDate = date;
+    legacyDuration = '';
+    startDateController.text = AppDateFormatter.formatDate(date);
+  }
+
+  void setEndDate(DateTime? date) {
+    endDate = date;
+    endDateController.text =
+        date != null ? AppDateFormatter.formatDate(date) : '';
+  }
+
+  void setIsCurrent(bool value) {
+    isCurrent = value;
+    if (value) {
+      endDate = null;
+      endDateController.text = AppStrings.cvOngoingShort;
+    } else {
+      endDateController.text =
+          endDate != null ? AppDateFormatter.formatDate(endDate!) : '';
+    }
+  }
 
   void dispose() {
     companyController.dispose();
-    durationController.dispose();
+    startDateController.dispose();
+    endDateController.dispose();
     skillsController.dispose();
   }
 }
